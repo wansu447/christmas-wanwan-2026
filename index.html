@@ -121,7 +121,7 @@
     <main class="scene" id="scene" aria-hidden="true">
     <h1 class="greeting">To：万万</h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
-    <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026"></canvas>
+    <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026 圣诞快乐"></canvas>
     <button class="replay" id="replay" type="button">再看一次 ↻</button>
   </main>
   </div>
@@ -175,6 +175,11 @@
       function prepare() {
         artCtx.clearRect(0, 0, W, H);
         artCtx.drawImage(image, 0, 0, W, H);
+        artCtx.fillStyle = "#ffffff";
+        artCtx.font = 'bold 31px "Microsoft YaHei", "PingFang SC", sans-serif';
+        artCtx.textAlign = "left";
+        artCtx.textBaseline = "alphabetic";
+        artCtx.fillText("圣诞快乐", 425, 800);
         const pixels = artCtx.getImageData(0, 0, W, H).data;
         const candidates = [];
         for (let y = 0; y < H; y += 2) {
@@ -186,7 +191,7 @@
         coloredArt = document.createElement("canvas");
         coloredArt.width = W; coloredArt.height = H;
         const a = coloredArt.getContext("2d");
-        a.drawImage(image, 0, 0, W, H);
+        a.drawImage(art, 0, 0, W, H);
         a.globalCompositeOperation = "source-in";
         const gradient = a.createLinearGradient(0, 0, 0, H);
         gradient.addColorStop(0, "#92fff1");
