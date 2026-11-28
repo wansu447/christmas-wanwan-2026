@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060611">
+  <title>To：万万 · 圣诞星愿</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: #03040c;
+      color: #f6efff;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      overflow: hidden;
+    }
+    .scene {
+      height: 100svh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(19, 31, 60, .32), transparent 56%),
+        radial-gradient(ellipse at 50% 95%, rgba(37, 17, 67, .22), transparent 56%),
+        #03040c;
+    }
+    .greeting {
+      flex: 0 0 auto;
+      margin: 0 0 2px;
+      padding: 2px 8px 8px;
+      font-size: clamp(25px, 5.2svh, 39px);
+      font-weight: 700;
+      letter-spacing: .035em;
+      line-height: 1.22;
+      color: #d5faff;
+      background: linear-gradient(100deg, #ffc9fa 6%, #edc5ff 36%, #bdf9ff 70%, #a5f3df);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 11px rgba(182, 114, 255, .48));
+    }
+    canvas {
+      display: block;
+      width: min(100%, calc(72.29svh - 80.96px), 600px);
+      max-height: calc(100svh - 112px);
+      aspect-ratio: 600 / 830;
+      object-fit: contain;
+    }
+    .replay {
+      flex: 0 0 auto;
+      color: #d5c7ea;
+      background: rgba(255,255,255,.035);
+      border: 1px solid rgba(207,185,255,.22);
+      border-radius: 999px;
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: .1em;
+      padding: 7px 16px;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+    .replay:focus-visible { outline: 2px solid #abf4ff; outline-offset: 3px; }
+    .loading { color: #d5c7ea; font-size: 14px; position: absolute; }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <h1 class="greeting">To：万万</h1>
+    <span class="loading" id="loading">正在点亮圣诞树…</span>
+    <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026"></canvas>
+    <button class="replay" id="replay" type="button">再看一次 ↻</button>
+  </main>
+  <script>
+    (() => {
+      const W = 600, H = 830;
+      const canvas = document.getElementById("tree");
+      const ctx = canvas.getContext("2d");
+      const image = new Image();
+      const loading = document.getElementById("loading");
+      const replay = document.getElementById("replay");
+      const art = document.createElement("canvas");
+      art.width = W;
+      art.height = H;
+      const artCtx = art.getContext("2d", { willReadFrequently: true });
+      let particles = [], coloredArt, origin;
+      let begin = performance.now();
+      let paused = document.hidden;
+      let pausedAt = begin;
+
+      const clamp = value => Math.max(0, Math.min(1, value));
+      const ease = value => {
+        const t = clamp(value);
+        return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+      };
+      const random = (min, max) => min + Math.random() * (max - min);
+      const stars = Array.from({length: 80}, () => ({
+        x: random(0, W), y: random(0, H), r: random(.3, 1.1), phase: random(0, 7)
+      }));
+
+      function prepare() {
+        artCtx.clearRect(0, 0, W, H);
+        artCtx.drawImage(image, 0, 0, W, H);
+        const pixels = artCtx.getImageData(0, 0, W, H).data;
+        const candidates = [];
+        for (let y = 0; y < H; y += 2) {
+          for (let x = 0; x < W; x += 2) {
+            if (pixels[(y * W + x) * 4 + 3] > 80) candidates.push([x, y]);
+          }
+        }
+        if (!candidates.length) throw new Error("tree image is empty");
+        coloredArt = document.createElement("canvas");
+        coloredArt.width = W; coloredArt.height = H;
+        const a = coloredArt.getContext("2d");
+        a.drawImage(image, 0, 0, W, H);
+        a.globalCompositeOperation = "source-in";
+        const gradient = a.createLinearGradient(0, 0, 0, H);
+        gradient.addColorStop(0, "#92fff1");
+        gradient.addColorStop(.48, "#31a9ff");
+        gradient.addColorStop(1, "#ad5aff");
+        a.fillStyle = gradient; a.fillRect(0, 0, W, H);
+        a.globalCompositeOperation = "source-over";
+        const count = 5000;
+        particles = Array.from({length: count}, (_, i) => {
+          const [x, y] = candidates[Math.floor(Math.random()*candidates.length)];
+          const phi = Math.acos(1 - 2 * (i + .5) / count);
+          const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+          return {x, y, bx: Math.cos(theta)*Math.sin(phi), by: Math.cos(phi),
+            bz: Math.sin(theta)*Math.sin(phi), delay: (y/H)*.65+Math.random()*.3,
+            drift: random(-45,45), size: random(.7,1.55),
+            color: y < H*.34 ? "#9af8f2" : y < H*.69 ? "#5abbff" : "#c09aff"};
+        });
+        origin = { x: W/2, y: H*.45 };
+      }
+
+      function ballPoint(p, t) {
+        const a = t * 1.55;
+        const x = p.bx * Math.cos(a) + p.bz * Math.sin(a);
+        const z = -p.bx * Math.sin(a) + p.bz * Math.cos(a);
+        return [origin.x + x*200, origin.y + (p.by*.94-z*.34)*200];
+      }
+      function drawParticles(t) {
+        const dissolve = ease((t-.8)/.9);
+        for (const p of particles) {
+          let x, y, alpha;
+          if (t < .8) {
+            x = p.x; y = p.y; alpha = .45 + .25*Math.sin(t*4+p.drift);
+          } else if (t < 1.7) {
+            const [bx,by] = ballPoint(p,t);
+            x = p.x*(1-dissolve)+bx*dissolve;
+            y = p.y*(1-dissolve)+by*dissolve;
+            alpha = .8;
+          } else if (t < 3.2) {
+            [x,y] = ballPoint(p,t);
+            alpha = .6;
+          } else if (t < 6.2) {
+            const [bx,by] = ballPoint(p,3.2);
+            const u = ease((t-3.2-p.delay)/1.8);
+            const dx = p.x-bx, dy = p.y-by;
+            const norm = Math.hypot(dx,dy) || 1;
+            const arc = Math.sin(Math.PI*u)*p.drift;
+            x = bx*(1-u)+p.x*u-dy/norm*arc;
+            y = by*(1-u)+p.y*u+dx/norm*arc;
+            alpha = .8;
+          } else {
+            x=p.x; y=p.y;
+            alpha = .16 + .2*(.5+.5*Math.sin(t*3+p.drift));
+          }
+          ctx.globalAlpha = clamp(alpha);
+          ctx.fillStyle = t >= 1.6 && t < 3.5 ? "#e8ecff" : p.color;
+          ctx.fillRect(x, y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+      function frame(now) {
+        if (paused) { requestAnimationFrame(frame); return; }
+        const t = (now - begin)/1000;
+        ctx.clearRect(0,0,W,H);
+        for (const s of stars) {
+          ctx.globalAlpha = .12 + .24*(.5+.5*Math.sin(t*1.2+s.phase));
+          ctx.fillStyle = "#c6dfff";
+          ctx.fillRect(s.x,s.y,s.r,s.r);
+        }
+        ctx.globalAlpha = 1;
+        if (t < .8 || t >= 5.7) {
+          const opacity = t < .8 ? .92 : ease((t-5.7)/1.3)*.9;
+          ctx.save();
+          ctx.globalAlpha = opacity*.48;
+          ctx.filter = "blur(8px)";
+          ctx.drawImage(coloredArt,0,0);
+          ctx.filter = "none";
+          ctx.globalAlpha = opacity;
+          ctx.drawImage(coloredArt,0,0);
+          ctx.restore();
+        }
+        drawParticles(t);
+        if (t > 2 && t < 3.8) {
+          const strength = Math.exp(-Math.pow((t-2.8)/.42,2));
+          const halo = ctx.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,130);
+          halo.addColorStop(0, "rgba(255,215,255,"+(strength*.9)+")");
+          halo.addColorStop(.22, "rgba(229,138,255,"+(strength*.34)+")");
+          halo.addColorStop(1, "rgba(189,98,255,0)");
+          ctx.fillStyle=halo; ctx.fillRect(origin.x-130,origin.y-130,260,260);
+        }
+        requestAnimationFrame(frame);
+      }
+      replay.addEventListener("click", () => { begin = performance.now(); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) { paused = true; pausedAt = performance.now(); }
+        else { begin += performance.now() - pausedAt; paused = false; }
+      });
+      image.onload = () => {
+        try {
+          prepare();
+          loading.remove();
+          begin = performance.now();
+          requestAnimationFrame(frame);
+        } catch (error) {
+          loading.textContent = "加载失败，请刷新页面。";
+          console.error(error);
+        }
+      };
+      image.onerror = () => { loading.textContent = "图片加载失败，请刷新页面。"; };
+      image.src = "tree.png";
+    })();
+  </script>
+</body>
+</html>
