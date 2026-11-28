@@ -65,15 +65,66 @@
     }
     .replay:focus-visible { outline: 2px solid #abf4ff; outline-offset: 3px; }
     .loading { color: #d5c7ea; font-size: 14px; position: absolute; }
+
+    .scene { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s; }
+    .stage.open .scene { opacity: 1; visibility: visible; transition: opacity 1.2s ease; }
+    .stage.open .greeting { animation: greet 1.1s .65s both; }
+    @keyframes greet { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+    .stage { position: relative; width: 100%; min-height: 100svh; overflow: hidden; }
+    .intro { position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px 20px;
+      background:radial-gradient(ellipse at 50% 47%,rgba(35,50,94,.62),transparent 43%), radial-gradient(ellipse at 50% 85%,rgba(48,24,82,.35),transparent 48%), #03040c;
+      opacity:1; transition:opacity 1.15s ease,visibility 0s 1.15s; }
+    .stage.open .intro { opacity:0; visibility:hidden; pointer-events:none; }
+    .eyebrow { margin:0 0 25px; color:#d4b5ee; font-size:11px; letter-spacing:.28em; text-transform:uppercase; }
+    .orb-button { position:relative; display:grid; place-items:center; width:clamp(204px,55vw,270px); aspect-ratio:1; border:0; padding:0; background:transparent; border-radius:50%; cursor:pointer; -webkit-tap-highlight-color:transparent; animation:float 4.4s ease-in-out infinite; }
+    .orb-button:focus-visible { outline:2px solid #e8d2ff; outline-offset:12px; }
+    .orb-button:disabled { cursor:wait; opacity:.65; }
+    .orb-halo { position:absolute; inset:-24%; border-radius:50%; background:radial-gradient(circle,rgba(143,212,255,.18),rgba(153,104,255,.11) 39%,transparent 69%); filter:blur(12px); }
+    .orb-ring { position:absolute; width:121%; height:39%; border:1px solid rgba(226,192,255,.5); border-radius:50%; transform:rotate(-23deg); box-shadow:0 0 16px rgba(179,142,255,.35),inset 0 0 12px rgba(179,142,255,.18); }
+    .orb { position:relative; display:grid; place-items:center; width:82%; height:82%; border-radius:50%;
+      background:radial-gradient(ellipse at 30% 19%,rgba(255,255,255,.95),rgba(226,245,255,.6) 4%,transparent 20%),radial-gradient(ellipse at 60% 72%,rgba(77,194,244,.38),transparent 34%),radial-gradient(circle at 38% 28%,#9394df,#425e9a 27%,#1f2b61 51%,#17133b 78%,#080b20);
+      box-shadow:inset -14px -19px 35px #080a23,inset 3px 3px 13px rgba(226,244,255,.45),0 0 30px rgba(151,153,255,.33),0 0 75px rgba(99,160,246,.18); border:1px solid rgba(230,238,255,.45); overflow:hidden; }
+    .orb::after { content:''; position:absolute; inset:9%; border:1px solid rgba(255,255,255,.1); border-radius:50%; transform:rotate(21deg); }
+    .orb-symbol { color:#fff5d4; font-size:clamp(55px,16vw,76px); line-height:1; text-shadow:0 0 18px #fde6a4,0 0 34px #c5a6ff; transform:translateY(-3px); }
+    .intro-title { margin:28px 0 0; font-size:clamp(20px,5.4vw,27px); font-weight:600; letter-spacing:.14em; color:#f8eefe; }
+    .intro-hint { margin:10px 0 0; color:#bcaed0; font-size:13px; letter-spacing:.1em; }
+    .intro-stars { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .intro-stars span { position:absolute; color:#f9e8ff; font-size:var(--size); left:var(--x); top:var(--y); opacity:.55; animation:twinkle 3s var(--delay) ease-in-out infinite; }
+    .burst { position:absolute; inset:0; pointer-events:none; z-index:4; overflow:hidden; }
+    .burst span { position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); border-radius:50%; background:var(--color); opacity:0; box-shadow:0 0 9px var(--color); }
+    .stage.open .burst span { animation:burst 1.4s cubic-bezier(.14,.7,.28,1) both; }
+    @keyframes float { 50% { transform:translateY(-9px); } }
+    @keyframes twinkle { 50% { opacity:.13; transform:scale(.7); } }
+    @keyframes burst { 0% { opacity:1; transform:translate(-50%,-50%) scale(.2); } 65% { opacity:.9; } 100% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.65); } }
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; transition-delay:0ms !important; } }
   </style>
 </head>
 <body>
-  <main class="scene">
+  <div class="stage" id="stage">
+    <section class="intro" id="intro" aria-label="圣诞惊喜">
+      <div class="intro-stars" aria-hidden="true">
+        <span style="--x:15%;--y:26%;--size:14px;--delay:-.8s">✦</span>
+        <span style="--x:78%;--y:21%;--size:10px;--delay:-2s">✧</span>
+        <span style="--x:84%;--y:57%;--size:15px;--delay:-1s">✦</span>
+        <span style="--x:20%;--y:65%;--size:10px;--delay:-1.7s">✧</span>
+        <span style="--x:42%;--y:15%;--size:8px;--delay:-.3s">✦</span>
+        <span style="--x:70%;--y:78%;--size:9px;--delay:-2.4s">✧</span>
+      </div>
+      <p class="eyebrow">A little Christmas wish</p>
+      <button class="orb-button" id="open-gift" type="button" aria-label="打开圣诞惊喜" disabled>
+        <span class="orb-halo" aria-hidden="true"></span><span class="orb-ring" aria-hidden="true"></span>
+        <span class="orb" aria-hidden="true"><span class="orb-symbol">✦</span></span>
+      </button>
+      <p class="intro-title">一份圣诞惊喜</p><p class="intro-hint" id="intro-hint">正在准备惊喜…</p>
+    </section>
+    <div class="burst" id="burst" aria-hidden="true"></div>
+    <main class="scene" id="scene" aria-hidden="true">
     <h1 class="greeting">To：万万</h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
     <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026"></canvas>
     <button class="replay" id="replay" type="button">再看一次 ↻</button>
   </main>
+  </div>
   <script>
     (() => {
       const W = 600, H = 830;
@@ -82,6 +133,26 @@
       const image = new Image();
       const loading = document.getElementById("loading");
       const replay = document.getElementById("replay");
+
+      const stage = document.getElementById("stage");
+      const intro = document.getElementById("intro");
+      const scene = document.getElementById("scene");
+      const openGift = document.getElementById("open-gift");
+      const hint = document.getElementById("intro-hint");
+      const burst = document.getElementById("burst");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let opened = false;
+      for (let i = 0; i < 45; i++) {
+        const dot = document.createElement("span");
+        const angle = Math.PI * 2 * i / 45;
+        const distance = 100 + Math.random() * 250;
+        dot.style.setProperty("--dx", (Math.cos(angle) * distance) + "px");
+        dot.style.setProperty("--dy", (Math.sin(angle) * distance) + "px");
+        dot.style.setProperty("--size", (2 + Math.random() * 4) + "px");
+        dot.style.setProperty("--color", ["#f7d9ff", "#a1eeff", "#fff0c0"][i % 3]);
+        burst.appendChild(dot);
+      }
+
       const art = document.createElement("canvas");
       art.width = W;
       art.height = H;
@@ -176,7 +247,7 @@
         ctx.globalAlpha = 1;
       }
       function frame(now) {
-        if (paused) { requestAnimationFrame(frame); return; }
+        if (paused || !opened) { requestAnimationFrame(frame); return; }
         const t = (now - begin)/1000;
         ctx.clearRect(0,0,W,H);
         for (const s of stars) {
@@ -207,7 +278,24 @@
         }
         requestAnimationFrame(frame);
       }
-      replay.addEventListener("click", () => { begin = performance.now(); });
+      openGift.addEventListener("click", () => {
+        if (openGift.disabled) return;
+        opened = true;
+        begin = performance.now() - (reduceMotion.matches ? 8000 : 3200);
+        stage.classList.add("open");
+        intro.setAttribute("aria-hidden", "true");
+        scene.removeAttribute("aria-hidden");
+        openGift.tabIndex = -1;
+        replay.focus({preventScroll: true});
+      });
+      replay.addEventListener("click", () => {
+        opened = false;
+        stage.classList.remove("open");
+        intro.removeAttribute("aria-hidden");
+        scene.setAttribute("aria-hidden", "true");
+        openGift.tabIndex = 0;
+        openGift.focus({preventScroll: true});
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) { paused = true; pausedAt = performance.now(); }
         else { begin += performance.now() - pausedAt; paused = false; }
@@ -216,14 +304,17 @@
         try {
           prepare();
           loading.remove();
+          openGift.disabled = false;
+          hint.textContent = "轻触光球，打开惊喜";
           begin = performance.now();
           requestAnimationFrame(frame);
         } catch (error) {
-          loading.textContent = "加载失败，请刷新页面。";
+          hint.textContent = "加载失败，请刷新页面。";
+          loading.remove();
           console.error(error);
         }
       };
-      image.onerror = () => { loading.textContent = "图片加载失败，请刷新页面。"; };
+      image.onerror = () => { hint.textContent = "图片加载失败，请刷新页面。"; loading.remove(); };
       image.src = "tree.png";
     })();
   </script>
