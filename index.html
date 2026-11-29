@@ -104,11 +104,31 @@
     .intro-stars { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
     .intro-stars span { position:absolute; color:#f9e8ff; font-size:var(--size); left:var(--x); top:var(--y); opacity:.55; animation:twinkle 3s var(--delay) ease-in-out infinite; }
     .burst { position:absolute; inset:0; pointer-events:none; z-index:4; overflow:hidden; }
-    .burst span { position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); border-radius:50%; background:var(--color); opacity:0; box-shadow:0 0 9px var(--color); }
-    .stage.open .burst span { animation:burst 1.4s cubic-bezier(.14,.7,.28,1) both; }
+    .burst .spark { position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); border-radius:50%; background:var(--color); opacity:0; box-shadow:0 0 8px var(--color); }
+    .burst .spark.trail { width:calc(var(--size) * 4); height:calc(var(--size) * .55); border-radius:100%; }
+    .burst .flash { position:absolute; inset:0; opacity:0; background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.88),rgba(224,201,255,.58) 4%,rgba(135,194,255,.15) 18%,transparent 52%); }
+    .burst .shockwave { position:absolute; left:50%; top:50%; width:150px; height:150px; border:1.5px solid rgba(212,224,255,.9); border-radius:50%; opacity:0; box-shadow:0 0 18px rgba(166,190,255,.85), inset 0 0 16px rgba(226,185,255,.45); }
+    .burst .shockwave.second { border-color:rgba(255,206,241,.9); }
+    .burst .shockwave.third { border-color:rgba(172,251,255,.9); }
+    .stage.open .burst .spark { animation:burst var(--duration) cubic-bezier(.12,.7,.25,1) var(--delay) both; }
+    .stage.open .burst .flash { animation:flash 1.6s ease-out both; }
+    .stage.open .burst .shockwave { animation:shockwave 1.8s cubic-bezier(.12,.63,.23,1) both; }
+    .stage.open .burst .shockwave.second { animation-delay:.16s; }
+    .stage.open .burst .shockwave.third { animation-delay:.32s; }
     @keyframes float { 50% { transform:translateY(-9px); } }
     @keyframes twinkle { 50% { opacity:.13; transform:scale(.7); } }
-    @keyframes burst { 0% { opacity:1; transform:translate(-50%,-50%) scale(.2); } 65% { opacity:.9; } 100% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.65); } }
+    @keyframes burst {
+      0% { opacity:0; transform:translate(-50%,-50%) rotate(var(--angle)) scale(.2); }
+      12% { opacity:1; }
+      60% { opacity:.9; }
+      100% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--angle)) scale(.35); }
+    }
+    @keyframes flash { 0% { opacity:0; } 10% { opacity:1; } 100% { opacity:0; } }
+    @keyframes shockwave {
+      0% { opacity:0; transform:translate(-50%,-50%) scale(.15); }
+      18% { opacity:.95; }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(5); }
+    }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; transition-delay:0ms !important; } }
   </style>
 </head>
@@ -130,7 +150,10 @@
       </button>
       <p class="intro-title">一份圣诞惊喜</p><p class="intro-hint" id="intro-hint">正在准备惊喜…</p>
     </section>
-    <div class="burst" id="burst" aria-hidden="true"></div>
+    <div class="burst" id="burst" aria-hidden="true">
+      <div class="flash"></div>
+      <div class="shockwave"></div><div class="shockwave second"></div><div class="shockwave third"></div>
+    </div>
     <main class="scene" id="scene" aria-hidden="true">
     <canvas class="snow-layer" id="snow" aria-hidden="true"></canvas>
     <h1 class="greeting">To：万万</h1>
@@ -158,14 +181,21 @@
       const burst = document.getElementById("burst");
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let opened = false;
-      for (let i = 0; i < 45; i++) {
+      // Layer short streaks and glowing motes into a single, finite opening burst.
+      const burstCount = 140;
+      const burstReach = Math.min(Math.hypot(window.innerWidth, window.innerHeight) * .68, 650);
+      for (let i = 0; i < burstCount; i++) {
         const dot = document.createElement("span");
-        const angle = Math.PI * 2 * i / 45;
-        const distance = 100 + Math.random() * 250;
+        const angle = Math.PI * 2 * (i / burstCount) + (Math.random() - .5) * .1;
+        const distance = burstReach * (.25 + Math.random() * .75);
+        dot.className = i % 3 === 0 ? "spark trail" : "spark";
         dot.style.setProperty("--dx", (Math.cos(angle) * distance) + "px");
         dot.style.setProperty("--dy", (Math.sin(angle) * distance) + "px");
+        dot.style.setProperty("--angle", angle + "rad");
         dot.style.setProperty("--size", (2 + Math.random() * 4) + "px");
-        dot.style.setProperty("--color", ["#f7d9ff", "#a1eeff", "#fff0c0"][i % 3]);
+        dot.style.setProperty("--duration", (1.35 + Math.random() * .8) + "s");
+        dot.style.setProperty("--delay", (Math.random() * .35) + "s");
+        dot.style.setProperty("--color", ["#ffe5ff", "#9bedff", "#ffe8a4", "#ffacf1", "#a2b9ff"][i % 5]);
         burst.appendChild(dot);
       }
 
@@ -369,7 +399,7 @@
       openGift.addEventListener("click", () => {
         if (openGift.disabled) return;
         opened = true;
-        begin = performance.now() - (reduceMotion.matches ? 8000 : 3200);
+        begin = performance.now() - (reduceMotion.matches ? 8000 : 2300);
         stage.classList.add("open");
         intro.setAttribute("aria-hidden", "true");
         scene.removeAttribute("aria-hidden");
