@@ -179,7 +179,15 @@
         artCtx.font = 'bold 31px "Microsoft YaHei", "PingFang SC", sans-serif';
         artCtx.textAlign = "left";
         artCtx.textBaseline = "alphabetic";
-        artCtx.fillText("圣诞快乐", 425, 800);
+        // Keep the original year artwork and center it together with the greeting.
+        const yearWidth = 236;
+        const gap = 14;
+        const greeting = "圣诞快乐";
+        const groupWidth = yearWidth + gap + artCtx.measureText(greeting).width;
+        const groupX = (W - groupWidth) / 2;
+        artCtx.clearRect(0, 735, W, 95);
+        artCtx.drawImage(image, 178, 735, yearWidth, 80, groupX, 735, yearWidth, 80);
+        artCtx.fillText(greeting, groupX + yearWidth + gap, 800);
         const pixels = artCtx.getImageData(0, 0, W, H).data;
         const candidates = [];
         for (let y = 0; y < H; y += 2) {
