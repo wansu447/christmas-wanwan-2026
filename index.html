@@ -86,6 +86,20 @@
     @keyframes aurora { from { opacity: .65; } to { opacity: 1; } }
     .scene > :not(.snow-layer) { position: relative; z-index: 1; }
     .scene > .loading { position: absolute; }
+    .scene > .music-toggle {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      border: 1px solid rgba(207, 185, 255, .35);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: #f5eaff;
+      background: rgba(15, 15, 40, .72);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .music-toggle:focus-visible { outline: 2px solid #abf4ff; outline-offset: 3px; }
     .snow-layer {
       position: absolute;
       inset: 0;
@@ -179,6 +193,7 @@
     </div>
     <main class="scene" id="scene" aria-hidden="true">
     <canvas class="snow-layer" id="snow" aria-hidden="true"></canvas>
+    <button class="music-toggle" id="music-toggle" type="button" aria-pressed="true">♫ 音乐：开</button>
     <h1 class="greeting">To：万万</h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
     <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026 圣诞快乐"></canvas>
@@ -200,10 +215,115 @@
       const intro = document.getElementById("intro");
       const scene = document.getElementById("scene");
       const openGift = document.getElementById("open-gift");
+      const musicToggle = document.getElementById("music-toggle");
       const hint = document.getElementById("intro-hint");
       const burst = document.getElementById("burst");
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let opened = false;
+
+      // A small original music-box tune; no audio file or network is required.
+      const melody = [
+        76, 79, 81, 79, 76, 74, 72, null,
+        74, 76, 79, 76, 74, 72, 71, null,
+        72, 76, 79, 81, 84, 81, 79, null,
+        77, 76, 74, 72, 74, 71, 72, null
+      ];
+      const chords = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]];
+      const beatSeconds = 60 / 112 / 2;
+      let audioContext = null, masterGain = null, musicTimer = null;
+      let musicEnabled = true, musicStarted = false, musicRun = 0, beat = 0;
+
+      function updateMusicButton(message) {
+        musicToggle.textContent = message || (musicEnabled ? "♫ 音乐：开" : "♪ 音乐：关");
+        musicToggle.setAttribute("aria-pressed", String(musicEnabled));
+        musicToggle.setAttribute("aria-label", musicEnabled ? "关闭背景音乐" : "开启背景音乐");
+      }
+
+      function note(midi, time, length, volume, tone) {
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        oscillator.type = tone;
+        oscillator.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+        envelope.gain.setValueAtTime(.0001, time);
+        envelope.gain.exponentialRampToValueAtTime(volume, time + .025);
+        envelope.gain.exponentialRampToValueAtTime(.0001, time + length);
+        oscillator.connect(envelope);
+        envelope.connect(masterGain);
+        oscillator.start(time);
+        oscillator.stop(time + length + .03);
+        oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+      }
+
+      function playBeat(run) {
+        if (run !== musicRun || !musicEnabled || document.hidden || !audioContext) return;
+        if (audioContext.state !== "running") {
+          musicEnabled = false;
+          updateMusicButton("♪ 点按开启音乐");
+          return;
+        }
+        const time = audioContext.currentTime + .02;
+        const pitch = melody[beat % melody.length];
+        if (pitch !== null) {
+          note(pitch, time, .62, .18, "sine");
+          note(pitch + 12, time, .32, .035, "sine");
+        }
+        if (beat % 8 === 0) {
+          for (const pitch of chords[Math.floor(beat / 8) % chords.length]) {
+            note(pitch, time, 1.85, .045, "triangle");
+          }
+        }
+        beat++;
+        musicTimer = window.setTimeout(() => playBeat(run), beatSeconds * 1000);
+      }
+
+      function pauseMusic() {
+        musicRun++;
+        if (musicTimer !== null) window.clearTimeout(musicTimer);
+        musicTimer = null;
+        if (audioContext && audioContext.state === "running") {
+          audioContext.suspend().catch(() => {});
+        }
+      }
+
+      function startMusic() {
+        if (!musicEnabled || document.hidden || musicTimer !== null) return;
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) {
+          musicEnabled = false;
+          musicToggle.disabled = true;
+          updateMusicButton("♪ 浏览器不支持音乐");
+          return;
+        }
+        try {
+          if (!audioContext) {
+            audioContext = new Audio();
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = .35;
+            masterGain.connect(audioContext.destination);
+          }
+          musicStarted = true;
+          const run = ++musicRun;
+          audioContext.resume().then(() => {
+            if (run !== musicRun || !musicEnabled || document.hidden) return;
+            if (audioContext.state !== "running") throw new Error("Audio is blocked");
+            updateMusicButton();
+            playBeat(run);
+          }).catch(() => {
+            if (run !== musicRun) return;
+            musicEnabled = false;
+            updateMusicButton("♪ 点按开启音乐");
+          });
+        } catch (error) {
+          musicEnabled = false;
+          updateMusicButton("♪ 点按开启音乐");
+        }
+      }
+
+      musicToggle.addEventListener("click", () => {
+        musicEnabled = !musicEnabled;
+        updateMusicButton();
+        if (musicEnabled) startMusic(); else pauseMusic();
+      });
       // Layer short streaks and glowing motes into a single, finite opening burst.
       const burstCount = 260;
       const burstReach = Math.min(Math.hypot(window.innerWidth, window.innerHeight) * .68, 650);
@@ -449,6 +569,7 @@
       }
       openGift.addEventListener("click", () => {
         if (openGift.disabled) return;
+        if (musicEnabled && musicTimer === null) startMusic();
         opened = true;
         begin = performance.now() - (reduceMotion.matches ? 8000 : 2300);
         stage.classList.add("open");
@@ -466,8 +587,13 @@
         openGift.focus({preventScroll: true});
       });
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) { paused = true; pausedAt = performance.now(); }
-        else { begin += performance.now() - pausedAt; paused = false; }
+        if (document.hidden) {
+          paused = true; pausedAt = performance.now();
+          pauseMusic();
+        } else {
+          begin += performance.now() - pausedAt; paused = false;
+          if (musicEnabled && musicStarted) startMusic();
+        }
       });
       image.onload = () => {
         try {
