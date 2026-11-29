@@ -37,11 +37,14 @@
       letter-spacing: .035em;
       line-height: 1.22;
       color: #d5faff;
-      background: linear-gradient(100deg, #ffc9fa 6%, #edc5ff 36%, #bdf9ff 70%, #a5f3df);
+      filter: drop-shadow(0 0 9px rgba(194, 214, 255, .32));
+    }
+    .greeting span {
+      display: inline-block;
+      background: linear-gradient(105deg, #93fff0 6%, #65caff 42%, #bf9aff 74%, #ffc7ed);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 11px rgba(182, 114, 255, .48));
     }
     canvas {
       display: block;
@@ -50,7 +53,7 @@
       aspect-ratio: 600 / 830;
       object-fit: contain;
     }
-    .stage.open #tree { animation: tree-colors 14s linear infinite; }
+    .stage.open #tree, .stage.open .greeting span { animation: tree-colors 14s linear infinite; }
     @keyframes tree-colors {
       from { filter: hue-rotate(0deg); }
       to { filter: hue-rotate(360deg); }
@@ -194,9 +197,9 @@
     <main class="scene" id="scene" aria-hidden="true">
     <canvas class="snow-layer" id="snow" aria-hidden="true"></canvas>
     <button class="music-toggle" id="music-toggle" type="button" aria-pressed="true">♫ 音乐：开</button>
-    <h1 class="greeting">To：万万</h1>
+    <h1 class="greeting"><span>To：万万</span></h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
-    <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026 圣诞快乐"></canvas>
+    <canvas id="tree" width="600" height="830" role="img" aria-label="彩灯圣诞树，枝头挂着彩球、珍珠链、水晶和铃铛，两侧光球上浮、雪花飘落。树下写着 2026 圣诞快乐。"></canvas>
     <button class="replay" id="replay" type="button">再看一次 ↻</button>
   </main>
   </div>
@@ -359,7 +362,20 @@
       art.width = W;
       art.height = H;
       const artCtx = art.getContext("2d", { willReadFrequently: true });
+      const treeGlow = document.createElement("canvas");
+      treeGlow.width = W;
+      treeGlow.height = H;
       let particles = [], coloredArt, origin, largeSnowflakes = [];
+      // Centers and radii of the twenty round ornaments in the source drawing.
+      const ornamentCircles = [
+        [250.5,242,13], [347,264.5,11], [290.5,272,10], [220.5,314.5,13.25],
+        [278,340.5,14.25], [340.5,357,11.25], [238.5,373.5,13.5], [196,398,11],
+        [368,398,12.25], [238,427.5,13.25], [296.5,439,10.25], [357.5,448.5,14.75],
+        [166.5,453.5,14.25], [226.5,480.5,10.25], [425,478,14], [329.5,494.5,13.5],
+        [382,507,14], [151,512.5,12.25], [470,548,13.25], [263.5,556,12.75]
+      ];
+      const glassHues = [42, 340, 171, 224, 280];
+      const baubles = [], driftingOrbs = [];
       let begin = performance.now();
       let paused = document.hidden;
       let pausedAt = begin;
@@ -386,10 +402,25 @@
         drift: random(8, 28), phase: random(0, Math.PI * 2),
         rotation: random(-.3, .3), opacity: random(.35, .7)
       }));
+      const glimmerSprites = ["#ffd9aa", "#b7f6ff", "#dcc7ff"].map(color => {
+        const sprite = document.createElement("canvas");
+        sprite.width = sprite.height = 32;
+        const g = sprite.getContext("2d");
+        const glow = g.createRadialGradient(16,16,0,16,16,16);
+        glow.addColorStop(0, "#fff9ec");
+        glow.addColorStop(.13, color);
+        glow.addColorStop(.24, color + "88");
+        glow.addColorStop(.52, color + "26");
+        glow.addColorStop(1, color + "00");
+        g.fillStyle = glow;
+        g.fillRect(0,0,32,32);
+        return sprite;
+      });
       const glimmers = Array.from({length: 160}, (_, i) => ({
         x: random(.08, .92), y: random(.1, .9),
         radius: random(.8, 1.9), phase: random(0, Math.PI * 2),
-        color: i % 3 === 0 ? "#ffd9aa" : i % 3 === 1 ? "#b7f6ff" : "#dcc7ff"
+        speed: random(.013, .032), drift: random(9, 25),
+        sprite: glimmerSprites[i % glimmerSprites.length]
       }));
       let snowWidth = 0, snowHeight = 0;
 
@@ -450,20 +481,114 @@
           snowCtx.restore();
         }
         for (const light of glimmers) {
-          const pulse = reduceMotion.matches ? .5 : .25 + .35 * (1 + Math.sin(time * 1.2 + light.phase)) / 2;
-          snowCtx.globalAlpha = pulse * .18;
-          snowCtx.fillStyle = light.color;
-          snowCtx.beginPath();
-          snowCtx.arc(light.x * snowWidth, light.y * snowHeight, light.radius * 4, 0, Math.PI * 2);
-          snowCtx.fill();
+          const pulse = reduceMotion.matches ? .6 : .38 + .48 * (1 + Math.sin(time * 1.2 + light.phase)) / 2;
+          const x = light.x * snowWidth + Math.sin(light.phase + time * .65) * light.drift;
+          const y = (1 - ((1 - light.y + time * light.speed) % 1)) * (snowHeight + 24) - 12;
+          const size = light.radius * 10;
           snowCtx.globalAlpha = pulse;
-          snowCtx.beginPath();
-          snowCtx.arc(light.x * snowWidth, light.y * snowHeight, light.radius, 0, Math.PI * 2);
-          snowCtx.fill();
+          snowCtx.drawImage(light.sprite, x-size/2, y-size/2, size, size);
         }
         snowCtx.globalAlpha = 1;
       }
       window.addEventListener("resize", resizeSnow);
+
+      function glassSprite(hue, sourceCircle) {
+        const sprite = document.createElement("canvas");
+        sprite.width = sprite.height = 80;
+        const g = sprite.getContext("2d");
+        g.translate(40, 40);
+        const halo = g.createRadialGradient(0,0,15, 0,0,40);
+        halo.addColorStop(0, `hsla(${hue},100%,75%,.38)`);
+        halo.addColorStop(.5, `hsla(${hue},100%,70%,.1)`);
+        halo.addColorStop(1, `hsla(${hue},100%,70%,0)`);
+        g.fillStyle = halo;
+        g.fillRect(-40,-40,80,80);
+        const glass = g.createRadialGradient(-7,-9,1, 3,4,26);
+        glass.addColorStop(0, "#fffcf0");
+        glass.addColorStop(.19, `hsl(${hue},95%,83%)`);
+        glass.addColorStop(.52, `hsl(${hue},74%,47%)`);
+        glass.addColorStop(.82, `hsl(${hue},66%,20%)`);
+        glass.addColorStop(1, `hsl(${hue},89%,71%)`);
+        g.fillStyle = glass;
+        g.beginPath();
+        g.arc(0,0,18,0,Math.PI*2);
+        g.fill();
+        if (sourceCircle) {
+          // Keep the hand-drawn stripes and engraving inside each original ball.
+          const [x,y,r] = sourceCircle;
+          g.save();
+          g.clip();
+          g.globalAlpha = .75;
+          g.drawImage(image, x-r,y-r,r*2,r*2, -18,-18,36,36);
+          g.restore();
+          g.fillStyle = "#f4d49a";
+          g.fillRect(-4.5,-23,9,6);
+        }
+        g.strokeStyle = `hsla(${hue},100%,90%,.85)`;
+        g.lineWidth = 1;
+        g.stroke();
+        return sprite;
+      }
+
+      function prepareLightOrbs() {
+        artCtx.save();
+        artCtx.globalCompositeOperation = "destination-out";
+        ornamentCircles.forEach(([x,y,r], index) => {
+          // Remove both the etched circle and its old clasp before sampling particles.
+          artCtx.beginPath();
+          artCtx.arc(x,y,r+1.85,0,Math.PI*2);
+          artCtx.fill();
+          artCtx.fillRect(x-5.6,y-r-13,11.2,15);
+          baubles.push({ x, y, radius:r, length:r+15, phase:index*2.4,
+            speed:1.12+(index%5)*.105, sprite:glassSprite(glassHues[index%5], [x,y,r]) });
+        });
+        artCtx.restore();
+        const lanternGlass = glassHues.map(hue => glassSprite(hue));
+        for (let i = 0; i < 16; i++) {
+          driftingOrbs.push({ side:i%2 ? 1 : -1, start:(i*.381966)%1,
+            lane:.26+.49*((i*.754878)%1), phase:i*2.4, speed:.035+(i%4)*.007,
+            radius:3.6+(i%4)*1.1, sprite:lanternGlass[i%lanternGlass.length] });
+        }
+      }
+
+      function drawDriftingOrbs(t) {
+        const time = reduceMotion.matches ? 0 : t;
+        const fade = ease((t-2.3)/1.1);
+        for (const orb of driftingOrbs) {
+          const u = (orb.start + time*orb.speed) % 1;
+          const y = 646 - u*590;
+          const treeEdge = Math.min(255, Math.max(65, (y-135)*.55+32));
+          const outerEdge = W/2 - 20;
+          const x = W/2 + orb.side*(treeEdge+(outerEdge-treeEdge)*orb.lane) +
+                    Math.sin(time*.8+orb.phase)*9;
+          const size = orb.radius*80/18;
+          ctx.globalAlpha = fade * Math.min(1,u*12,(1-u)*12) * .9;
+          ctx.drawImage(orb.sprite, x-size/2,y-size/2,size,size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawHangingBaubles(t) {
+        const fade = ease((t-4.5)/1.6);
+        if (!fade) return;
+        const time = reduceMotion.matches ? 0 : t;
+        for (const ball of baubles) {
+          const swing = reduceMotion.matches ? 0 : .42*Math.sin(time*ball.speed+ball.phase);
+          const size = ball.radius*80/18;
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.translate(ball.x,ball.y-ball.length);
+          ctx.rotate(swing);
+          ctx.strokeStyle = "rgba(255,226,175,.78)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0,0);
+          ctx.lineTo(0,ball.length-ball.radius);
+          ctx.stroke();
+          ctx.drawImage(ball.sprite, -size/2,ball.length-size/2,size,size);
+          ctx.restore();
+        }
+      }
 
       function prepare() {
         artCtx.clearRect(0, 0, W, H);
@@ -495,6 +620,7 @@
         for (const [x, y, w, h] of fixedSnow) {
           artCtx.clearRect(x - 2, y - 2, w + 4, h + 4);
         }
+        prepareLightOrbs();
         artCtx.fillStyle = "#ffffff";
         artCtx.font = 'bold 31px "Microsoft YaHei", "PingFang SC", sans-serif';
         artCtx.textAlign = "left";
@@ -527,6 +653,10 @@
         gradient.addColorStop(1, "#ad5aff");
         a.fillStyle = gradient; a.fillRect(0, 0, W, H);
         a.globalCompositeOperation = "source-over";
+        const glowCtx = treeGlow.getContext("2d");
+        glowCtx.filter = "blur(8px)";
+        glowCtx.drawImage(coloredArt, 0, 0);
+        decorateTree(a);
         const count = 6000;
         particles = Array.from({length: count}, (_, i) => {
           const [x, y] = candidates[Math.floor(Math.random()*candidates.length)];
@@ -538,6 +668,100 @@
             color: y < H*.34 ? "#9af8f2" : y < H*.69 ? "#5abbff" : "#c09aff"};
         });
         origin = { x: W/2, y: H*.45 };
+      }
+
+      // Paint the evergreen tiers behind the engraved needles, then set the
+      // jewellery into the same cached artwork so it follows the tree lights.
+      function decorateTree(pen) {
+        pen.save();
+        pen.globalCompositeOperation = "destination-over";
+        const trunk = 295;
+        for (const [tip, hem, spread] of [[171, 220, 55], [205, 290, 96], [263, 362, 135],
+                                         [326, 433, 172], [383, 505, 212], [453, 578, 252]]) {
+          const depth = hem - tip;
+          const needles = pen.createLinearGradient(0, tip, 0, hem + 9);
+          needles.addColorStop(0, "rgba(9,35,53,.88)");
+          needles.addColorStop(.66, "rgba(21,100,106,.72)");
+          needles.addColorStop(.93, "rgba(56,160,151,.53)");
+          needles.addColorStop(1, "rgba(12,54,68,.78)");
+          pen.fillStyle = needles;
+          pen.beginPath();
+          pen.moveTo(trunk, tip);
+          pen.quadraticCurveTo(trunk + spread * .42, tip + depth * .78, trunk + spread, hem);
+          for (const x of [.75, .25, -.25, -.75]) {
+            pen.quadraticCurveTo(trunk + spread * (x + .11), hem - 8, trunk + spread * x, hem + 7);
+            pen.quadraticCurveTo(trunk + spread * (x - .09), hem - 3, trunk + spread * (x - .25), hem);
+          }
+          pen.quadraticCurveTo(trunk - spread * .42, tip + depth * .78, trunk, tip);
+          pen.fill();
+        }
+        pen.globalCompositeOperation = "source-over";
+
+        // A cut-metal star fits inside the existing five-point outline.
+        for (let i = 0; i < 10; i++) {
+          pen.beginPath();
+          pen.moveTo(trunk, 118);
+          for (let k = i; k <= i + 1; k++) {
+            const angle = k * Math.PI / 5 - Math.PI / 2;
+            const radius = k % 2 ? 15 : 38;
+            pen.lineTo(trunk + radius * Math.cos(angle), 118 + radius * Math.sin(angle));
+          }
+          pen.fillStyle = i % 2 ? "#f6d18b" : "#a9744f";
+          pen.fill();
+        }
+
+        // Each pendant hangs from a pearl strand at the curve's exact height.
+        const garlands = [[227, 270, 363, 280, 11], [169, 414, 419, 420, 16], [118, 495, 488, 500, 20]];
+        garlands.forEach(([x0, y0, x1, y1, drop], row) => {
+          const yAt = u => y0 + (y1 - y0) * u + Math.abs(Math.sin(Math.PI * 2 * u)) * drop;
+          const pearls = 16 + 10 * row;
+          pen.lineWidth = 1.3;
+          pen.strokeStyle = "#deb780";
+          pen.beginPath();
+          for (let i = 0; i <= pearls; i++) {
+            const u = i / pearls;
+            const x = x0 + (x1 - x0) * u, y = yAt(u);
+            if (i === 0) pen.moveTo(x, y); else pen.lineTo(x, y);
+          }
+          pen.stroke();
+          for (let i = 0; i <= pearls; i++) {
+            const u = i / pearls;
+            pen.fillStyle = i % 2 ? "#ffdbb0" : "#fff5da";
+            pen.beginPath();
+            pen.arc(x0 + (x1 - x0) * u, yAt(u), i % 4 ? 1.6 : 2.2, 0, Math.PI * 2);
+            pen.fill();
+          }
+          const hooks = [[.24, .77], [.18, .57, .82], [.1, .37, .65, .92]][row];
+          hooks.forEach((u, i) => {
+            pen.save();
+            pen.translate(x0 + (x1 - x0) * u, yAt(u));
+            pen.strokeStyle = "#ffe3aa";
+            pen.beginPath();
+            pen.moveTo(0, 0);
+            pen.lineTo(0, 7);
+            pen.stroke();
+            if ((row + i) % 2 === 0) {
+              // Two facets give the drop a bright edge at phone size.
+              pen.fillStyle = "#a0f2f4";
+              pen.beginPath();
+              pen.moveTo(0, 6); pen.lineTo(-5, 13); pen.lineTo(0, 23); pen.fill();
+              pen.fillStyle = "#709bd6";
+              pen.beginPath();
+              pen.moveTo(0, 6); pen.lineTo(5, 13); pen.lineTo(0, 23); pen.fill();
+            } else {
+              pen.fillStyle = "#e9b96e";
+              pen.beginPath();
+              pen.moveTo(-6, 18); pen.quadraticCurveTo(-3.7, 15, -3.7, 11);
+              pen.bezierCurveTo(-3.7, 5, 3.7, 5, 3.7, 11);
+              pen.quadraticCurveTo(3.7, 15, 6, 18); pen.closePath(); pen.fill();
+              pen.fillStyle = "#ffebbd";
+              pen.fillRect(-6, 17, 12, 1.5);
+              pen.beginPath(); pen.arc(0, 19, 1.7, 0, Math.PI * 2); pen.fill();
+            }
+            pen.restore();
+          });
+        });
+        pen.restore();
       }
 
       function ballPoint(p, t) {
@@ -633,22 +857,24 @@
         for (const s of stars) {
           ctx.globalAlpha = .12 + .24*(.5+.5*Math.sin(t*1.2+s.phase));
           ctx.fillStyle = "#c6dfff";
-          ctx.fillRect(s.x,s.y,s.r,s.r);
+          const x = s.x + Math.sin(t*.37+s.phase)*6;
+          const y = (s.y + t*(3+s.r*3)) % H;
+          ctx.fillRect(x,y,s.r,s.r);
         }
         ctx.globalAlpha = 1;
+        drawDriftingOrbs(t);
         if (t < .8 || t >= 5.7) {
           const opacity = t < .8 ? .92 : ease((t-5.7)/1.3)*.9;
           ctx.save();
           ctx.globalAlpha = opacity*.48;
-          ctx.filter = "blur(8px)";
-          ctx.drawImage(coloredArt,0,0);
-          ctx.filter = "none";
+          ctx.drawImage(treeGlow,0,0);
           ctx.globalAlpha = opacity;
           ctx.drawImage(coloredArt,0,0);
           ctx.restore();
         }
         drawParticles(t);
         drawFairyLights(t);
+        drawHangingBaubles(t);
         drawLargeSnowflakes(t);
         if (t > 2 && t < 3.8) {
           const strength = Math.exp(-Math.pow((t-2.8)/.42,2));
