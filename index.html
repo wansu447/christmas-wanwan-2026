@@ -359,7 +359,7 @@
       art.width = W;
       art.height = H;
       const artCtx = art.getContext("2d", { willReadFrequently: true });
-      let particles = [], coloredArt, origin;
+      let particles = [], coloredArt, origin, largeSnowflakes = [];
       let begin = performance.now();
       let paused = document.hidden;
       let pausedAt = begin;
@@ -468,14 +468,30 @@
       function prepare() {
         artCtx.clearRect(0, 0, W, H);
         artCtx.drawImage(image, 0, 0, W, H);
-        // The original artwork contains ten fixed snowflakes. Replace those
-        // isolated areas with the moving crystals rendered on the snow layer.
+        // Cut the original large crystals out of the artwork, then animate
+        // the original shapes independently around the tree.
         const fixedSnow = [
           [134, 30, 21, 23], [505, 49, 47, 53], [37, 91, 38, 43],
           [445, 162, 20, 24], [121, 207, 17, 19], [527, 271, 34, 39],
           [66, 324, 28, 31], [491, 403, 20, 21], [548, 495, 29, 33],
           [23, 522, 35, 41]
         ];
+        largeSnowflakes = fixedSnow.map(([x, y, w, h], index) => {
+          const sprite = document.createElement("canvas");
+          sprite.width = w + 4;
+          sprite.height = h + 4;
+          sprite.getContext("2d").drawImage(image, x - 2, y - 2, w + 4, h + 4,
+                                             0, 0, w + 4, h + 4);
+          const scale = Math.max(1, 36 / Math.max(w, h));
+          const width = sprite.width * scale;
+          const height = sprite.height * scale;
+          const leftSide = x < W / 2;
+          const centerX = leftSide
+            ? Math.min(145 - width / 2, Math.max(width / 2 + 8, x + w / 2))
+            : Math.max(455 + width / 2, Math.min(W - width / 2 - 8, x + w / 2));
+          return { sprite, width, height, centerX, startY: y, phase: index * 1.7,
+                   speed: 18 + (index % 4) * 5 };
+        });
         for (const [x, y, w, h] of fixedSnow) {
           artCtx.clearRect(x - 2, y - 2, w + 4, h + 4);
         }
@@ -590,6 +606,25 @@
         }
         ctx.globalAlpha = 1;
       }
+      function drawLargeSnowflakes(t) {
+        const time = reduceMotion.matches ? 0 : t;
+        const fade = reduceMotion.matches ? 1 : ease((t - 2.3) / .8);
+        const top = 20, bottom = 680, span = bottom - top;
+        for (const flake of largeSnowflakes) {
+          const y = top + ((flake.startY - top + time * flake.speed) % span);
+          const x = flake.centerX + Math.sin(time * .6 + flake.phase) * 8;
+          const edgeFade = Math.min(1, (y - top) / 25, (bottom - y) / 25);
+          ctx.save();
+          ctx.globalAlpha = fade * Math.max(0, edgeFade) * .95;
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(time * .3 + flake.phase) * .18);
+          ctx.shadowColor = "#aeeaff";
+          ctx.shadowBlur = 8;
+          ctx.drawImage(flake.sprite, -flake.width / 2, -flake.height / 2,
+                        flake.width, flake.height);
+          ctx.restore();
+        }
+      }
       function frame(now) {
         if (paused || !opened) { requestAnimationFrame(frame); return; }
         const t = reduceMotion.matches ? 8 : (now - begin)/1000;
@@ -614,6 +649,7 @@
         }
         drawParticles(t);
         drawFairyLights(t);
+        drawLargeSnowflakes(t);
         if (t > 2 && t < 3.8) {
           const strength = Math.exp(-Math.pow((t-2.8)/.42,2));
           const halo = ctx.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,130);
