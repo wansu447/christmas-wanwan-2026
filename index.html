@@ -50,6 +50,11 @@
       aspect-ratio: 600 / 830;
       object-fit: contain;
     }
+    .stage.open #tree { animation: tree-colors 14s linear infinite; }
+    @keyframes tree-colors {
+      from { filter: hue-rotate(0deg); }
+      to { filter: hue-rotate(360deg); }
+    }
     .replay {
       flex: 0 0 auto;
       color: #d5c7ea;
