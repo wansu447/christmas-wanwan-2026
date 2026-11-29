@@ -66,6 +66,19 @@
     .replay:focus-visible { outline: 2px solid #abf4ff; outline-offset: 3px; }
     .loading { color: #d5c7ea; font-size: 14px; position: absolute; }
     .scene { position: relative; isolation: isolate; }
+    .scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 28% 40%, rgba(89, 69, 255, .20), transparent 36%),
+        radial-gradient(ellipse at 76% 48%, rgba(244, 73, 190, .14), transparent 38%),
+        radial-gradient(ellipse at 52% 76%, rgba(43, 204, 230, .12), transparent 40%);
+      animation: aurora 7s ease-in-out infinite alternate;
+    }
+    @keyframes aurora { from { opacity: .65; } to { opacity: 1; } }
     .scene > :not(.snow-layer) { position: relative; z-index: 1; }
     .scene > .loading { position: absolute; }
     .snow-layer {
@@ -110,11 +123,15 @@
     .burst .shockwave { position:absolute; left:50%; top:50%; width:150px; height:150px; border:1.5px solid rgba(212,224,255,.9); border-radius:50%; opacity:0; box-shadow:0 0 18px rgba(166,190,255,.85), inset 0 0 16px rgba(226,185,255,.45); }
     .burst .shockwave.second { border-color:rgba(255,206,241,.9); }
     .burst .shockwave.third { border-color:rgba(172,251,255,.9); }
+    .burst .shockwave.fourth { border-color:rgba(255,222,145,.9); }
+    .burst .shockwave.fifth { border-color:rgba(196,167,255,.9); }
     .stage.open .burst .spark { animation:burst var(--duration) cubic-bezier(.12,.7,.25,1) var(--delay) both; }
     .stage.open .burst .flash { animation:flash 1.6s ease-out both; }
     .stage.open .burst .shockwave { animation:shockwave 1.8s cubic-bezier(.12,.63,.23,1) both; }
     .stage.open .burst .shockwave.second { animation-delay:.16s; }
     .stage.open .burst .shockwave.third { animation-delay:.32s; }
+    .stage.open .burst .shockwave.fourth { animation-delay:.48s; }
+    .stage.open .burst .shockwave.fifth { animation-delay:.64s; }
     @keyframes float { 50% { transform:translateY(-9px); } }
     @keyframes twinkle { 50% { opacity:.13; transform:scale(.7); } }
     @keyframes burst {
@@ -153,6 +170,7 @@
     <div class="burst" id="burst" aria-hidden="true">
       <div class="flash"></div>
       <div class="shockwave"></div><div class="shockwave second"></div><div class="shockwave third"></div>
+      <div class="shockwave fourth"></div><div class="shockwave fifth"></div>
     </div>
     <main class="scene" id="scene" aria-hidden="true">
     <canvas class="snow-layer" id="snow" aria-hidden="true"></canvas>
@@ -182,7 +200,7 @@
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let opened = false;
       // Layer short streaks and glowing motes into a single, finite opening burst.
-      const burstCount = 140;
+      const burstCount = 260;
       const burstReach = Math.min(Math.hypot(window.innerWidth, window.innerHeight) * .68, 650);
       for (let i = 0; i < burstCount; i++) {
         const dot = document.createElement("span");
@@ -218,13 +236,13 @@
         x: random(0, W), y: random(0, H), r: random(.3, 1.1), phase: random(0, 7)
       }));
       // Positions are normalized so snowfall adapts to rotation and resizing.
-      const snowflakes = Array.from({length: 105}, () => ({
+      const snowflakes = Array.from({length: 180}, () => ({
         x: Math.random(), y: Math.random(),
         radius: random(.5, 2.2), speed: random(.018, .085),
         drift: random(5, 22), phase: random(0, Math.PI * 2),
         opacity: random(.25, .8)
       }));
-      const glimmers = Array.from({length: 22}, (_, i) => ({
+      const glimmers = Array.from({length: 160}, (_, i) => ({
         x: random(.08, .92), y: random(.1, .9),
         radius: random(.8, 1.9), phase: random(0, Math.PI * 2),
         color: i % 3 === 0 ? "#ffd9aa" : i % 3 === 1 ? "#b7f6ff" : "#dcc7ff"
@@ -311,7 +329,7 @@
         gradient.addColorStop(1, "#ad5aff");
         a.fillStyle = gradient; a.fillRect(0, 0, W, H);
         a.globalCompositeOperation = "source-over";
-        const count = 5000;
+        const count = 6000;
         particles = Array.from({length: count}, (_, i) => {
           const [x, y] = candidates[Math.floor(Math.random()*candidates.length)];
           const phi = Math.acos(1 - 2 * (i + .5) / count);
@@ -363,6 +381,33 @@
         }
         ctx.globalAlpha = 1;
       }
+      // Three spirals and drifting sparks keep the tree sparkling after it forms.
+      function drawFairyLights(t) {
+        if (t < 4.5) return;
+        const fade = ease((t - 4.5) / 1.6);
+        const time = reduceMotion.matches ? 0 : t;
+        const palette = ["#fff2b4", "#ff9edd", "#a8f8ff", "#d5b0ff", "#ffffff"];
+        for (let strand = 0; strand < 3; strand++) {
+          for (let i = 0; i < 100; i++) {
+            const height = (i + .5) / 100;
+            const y = 195 + height * 360;
+            const width = 12 + height * 155;
+            const angle = height * Math.PI * 10 + strand * Math.PI * 2 / 3 + time * .55;
+            const x = W / 2 + Math.sin(angle) * width;
+            const shimmer = .5 + .5 * Math.sin(time * 3.2 + i * .83 + strand * 2);
+            ctx.globalAlpha = fade * (.2 + .65 * shimmer);
+            ctx.fillStyle = palette[(i + strand * 2) % palette.length];
+            const size = (i % 7 === 0 ? 3 : 1.6) * (.8 + shimmer * .4);
+            ctx.fillRect(x - size / 2, y - size / 2, size, size);
+            if (i % 14 === 0) {
+              ctx.globalAlpha = fade * (.16 + .3 * shimmer);
+              ctx.fillRect(x - size * 2, y - .5, size * 4, 1);
+              ctx.fillRect(x - .5, y - size * 2, 1, size * 4);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
       function frame(now) {
         if (paused || !opened) { requestAnimationFrame(frame); return; }
         const t = reduceMotion.matches ? 8 : (now - begin)/1000;
@@ -386,6 +431,7 @@
           ctx.restore();
         }
         drawParticles(t);
+        drawFairyLights(t);
         if (t > 2 && t < 3.8) {
           const strength = Math.exp(-Math.pow((t-2.8)/.42,2));
           const halo = ctx.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,130);
