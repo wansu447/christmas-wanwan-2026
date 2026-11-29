@@ -65,6 +65,19 @@
     }
     .replay:focus-visible { outline: 2px solid #abf4ff; outline-offset: 3px; }
     .loading { color: #d5c7ea; font-size: 14px; position: absolute; }
+    .scene { position: relative; isolation: isolate; }
+    .scene > :not(.snow-layer) { position: relative; z-index: 1; }
+    .scene > .loading { position: absolute; }
+    .snow-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      aspect-ratio: auto;
+      pointer-events: none;
+    }
 
     .scene { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s; }
     .stage.open .scene { opacity: 1; visibility: visible; transition: opacity 1.2s ease; }
@@ -119,6 +132,7 @@
     </section>
     <div class="burst" id="burst" aria-hidden="true"></div>
     <main class="scene" id="scene" aria-hidden="true">
+    <canvas class="snow-layer" id="snow" aria-hidden="true"></canvas>
     <h1 class="greeting">To：万万</h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
     <canvas id="tree" width="600" height="830" role="img" aria-label="发光的粒子圣诞树，底部写着 2026 圣诞快乐"></canvas>
@@ -130,6 +144,8 @@
       const W = 600, H = 830;
       const canvas = document.getElementById("tree");
       const ctx = canvas.getContext("2d");
+      const snowCanvas = document.getElementById("snow");
+      const snowCtx = snowCanvas.getContext("2d");
       const image = new Image();
       const loading = document.getElementById("loading");
       const replay = document.getElementById("replay");
@@ -171,6 +187,64 @@
       const stars = Array.from({length: 80}, () => ({
         x: random(0, W), y: random(0, H), r: random(.3, 1.1), phase: random(0, 7)
       }));
+      // Positions are normalized so snowfall adapts to rotation and resizing.
+      const snowflakes = Array.from({length: 105}, () => ({
+        x: Math.random(), y: Math.random(),
+        radius: random(.5, 2.2), speed: random(.018, .085),
+        drift: random(5, 22), phase: random(0, Math.PI * 2),
+        opacity: random(.25, .8)
+      }));
+      const glimmers = Array.from({length: 22}, (_, i) => ({
+        x: random(.08, .92), y: random(.1, .9),
+        radius: random(.8, 1.9), phase: random(0, Math.PI * 2),
+        color: i % 3 === 0 ? "#ffd9aa" : i % 3 === 1 ? "#b7f6ff" : "#dcc7ff"
+      }));
+      let snowWidth = 0, snowHeight = 0;
+
+      function resizeSnow() {
+        const bounds = scene.getBoundingClientRect();
+        snowWidth = bounds.width;
+        snowHeight = bounds.height;
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        snowCanvas.width = Math.round(snowWidth * ratio);
+        snowCanvas.height = Math.round(snowHeight * ratio);
+        snowCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function drawSnow(t) {
+        if (!snowWidth || !snowHeight) resizeSnow();
+        snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+        const time = reduceMotion.matches ? 0 : t;
+        for (const flake of snowflakes) {
+          const x = flake.x * snowWidth + Math.sin(time * .5 + flake.phase) * flake.drift;
+          const y = ((flake.y + time * flake.speed) % 1) * snowHeight;
+          snowCtx.globalAlpha = flake.opacity;
+          snowCtx.fillStyle = "#e5f6ff";
+          snowCtx.beginPath();
+          snowCtx.arc(x, y, flake.radius, 0, Math.PI * 2);
+          snowCtx.fill();
+          if (flake.radius > 1.8) {
+            snowCtx.globalAlpha = flake.opacity * .12;
+            snowCtx.beginPath();
+            snowCtx.arc(x, y, flake.radius * 3, 0, Math.PI * 2);
+            snowCtx.fill();
+          }
+        }
+        for (const light of glimmers) {
+          const pulse = reduceMotion.matches ? .5 : .25 + .35 * (1 + Math.sin(time * 1.2 + light.phase)) / 2;
+          snowCtx.globalAlpha = pulse * .18;
+          snowCtx.fillStyle = light.color;
+          snowCtx.beginPath();
+          snowCtx.arc(light.x * snowWidth, light.y * snowHeight, light.radius * 4, 0, Math.PI * 2);
+          snowCtx.fill();
+          snowCtx.globalAlpha = pulse;
+          snowCtx.beginPath();
+          snowCtx.arc(light.x * snowWidth, light.y * snowHeight, light.radius, 0, Math.PI * 2);
+          snowCtx.fill();
+        }
+        snowCtx.globalAlpha = 1;
+      }
+      window.addEventListener("resize", resizeSnow);
 
       function prepare() {
         artCtx.clearRect(0, 0, W, H);
@@ -261,7 +335,8 @@
       }
       function frame(now) {
         if (paused || !opened) { requestAnimationFrame(frame); return; }
-        const t = (now - begin)/1000;
+        const t = reduceMotion.matches ? 8 : (now - begin)/1000;
+        drawSnow(t);
         ctx.clearRect(0,0,W,H);
         for (const s of stars) {
           ctx.globalAlpha = .12 + .24*(.5+.5*Math.sin(t*1.2+s.phase));
