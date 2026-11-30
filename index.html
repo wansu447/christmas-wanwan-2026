@@ -366,6 +366,12 @@
       treeGlow.width = W;
       treeGlow.height = H;
       let particles = [], coloredArt, origin, largeSnowflakes = [];
+      const topper = { x: 295, y: 118 };
+      const starRays = Array.from({length: 24}, (_, i) => ({
+        angle: (i + .5) * Math.PI / 12,
+        length: i % 2 ? 41 : 20
+      }));
+      const raySprite = document.createElement("canvas");
       // Centers and radii of the twenty round ornaments in the source drawing.
       const ornamentCircles = [
         [250.5,242,13], [347,264.5,11], [290.5,272,10], [220.5,314.5,13.25],
@@ -590,9 +596,67 @@
         }
       }
 
+      function prepareStarRays() {
+        // The original engraving alternates long and short rays. Remove them
+        // before sampling particles, stopping where the lower rays enter the needles.
+        artCtx.save();
+        artCtx.translate(topper.x, topper.y);
+        artCtx.globalCompositeOperation = "destination-out";
+        artCtx.lineWidth = 5.5;
+        artCtx.lineCap = "round";
+        artCtx.beginPath();
+        starRays.forEach(({angle, length}, i) => {
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          let end = 61 + length;
+          if (i === 5 || i === 6) end = (181 - topper.y) / dy;
+          if (i === 7) end = (193 - topper.y) / dy;
+          artCtx.moveTo(56 * dx, 56 * dy);
+          artCtx.lineTo(end * dx, end * dy);
+        });
+        artCtx.stroke();
+        artCtx.restore();
+
+        // Reuse one tapered beam, including its soft edge, throughout the animation.
+        raySprite.width = 64;
+        raySprite.height = 14;
+        const pen = raySprite.getContext("2d");
+        const light = pen.createLinearGradient(2, 0, 62, 0);
+        light.addColorStop(0, "rgba(170,235,255,.22)");
+        light.addColorStop(.26, "#c4f8ff");
+        light.addColorStop(.66, "#fff0c8");
+        light.addColorStop(1, "rgba(255,223,158,.24)");
+        pen.fillStyle = light;
+        pen.shadowColor = "#9defff";
+        pen.shadowBlur = 3;
+        pen.beginPath();
+        pen.moveTo(2, 7);
+        pen.quadraticCurveTo(23, 3.8, 62, 7);
+        pen.quadraticCurveTo(23, 10.2, 2, 7);
+        pen.fill();
+      }
+
+      function drawStarRays(t) {
+        const reveal = ease((t - 4.4) / 1.2);
+        if (!reveal) return;
+        const elapsed = reduceMotion.matches ? 0 : t - 4.4;
+        ctx.save();
+        ctx.translate(topper.x, topper.y);
+        ctx.rotate(elapsed * Math.PI / 16);
+        for (const ray of starRays) {
+          const crest = .5 + .5 * Math.cos(ray.angle - elapsed * 1.05);
+          ctx.save();
+          ctx.rotate(ray.angle);
+          ctx.globalAlpha = reveal * (.51 + .47 * crest);
+          ctx.drawImage(raySprite, 54 + 3 * crest, -7, ray.length * (.92 + .22 * crest), 14);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       function prepare() {
         artCtx.clearRect(0, 0, W, H);
         artCtx.drawImage(image, 0, 0, W, H);
+        prepareStarRays();
         // Cut the original large crystals out of the artwork, then animate
         // the original shapes independently around the tree.
         const fixedSnow = [
@@ -863,6 +927,7 @@
         }
         ctx.globalAlpha = 1;
         drawDriftingOrbs(t);
+        drawStarRays(t);
         if (t < .8 || t >= 5.7) {
           const opacity = t < .8 ? .92 : ease((t-5.7)/1.3)*.9;
           ctx.save();
