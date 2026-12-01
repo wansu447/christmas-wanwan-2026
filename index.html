@@ -120,24 +120,29 @@
     @keyframes greet { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
     .stage { position: relative; width: 100%; min-height: 100svh; overflow: hidden; }
     .intro { position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px 20px;
-      background:radial-gradient(ellipse at 50% 47%,rgba(35,50,94,.62),transparent 43%), radial-gradient(ellipse at 50% 85%,rgba(48,24,82,.35),transparent 48%), #03040c;
+      background:radial-gradient(ellipse at 50% 48%,rgba(72,68,103,.43),transparent 38%), radial-gradient(ellipse at 50% 77%,rgba(82,29,51,.3),transparent 46%), #03040c;
       opacity:1; transition:opacity 1.15s ease,visibility 0s 1.15s; }
     .stage.open .intro { opacity:0; visibility:hidden; pointer-events:none; }
+    .stage.open .intro * { animation-play-state:paused; }
     .eyebrow { margin:0 0 25px; color:#d4b5ee; font-size:11px; letter-spacing:.28em; text-transform:uppercase; }
-    .orb-button { position:relative; display:grid; place-items:center; width:clamp(204px,55vw,270px); aspect-ratio:1; border:0; padding:0; background:transparent; border-radius:50%; cursor:pointer; -webkit-tap-highlight-color:transparent; animation:float 4.4s ease-in-out infinite; }
+    .orb-button { position:relative; display:grid; place-items:center; width:clamp(232px,67vw,292px); aspect-ratio:1; border:0; padding:0; background:transparent; border-radius:50%; cursor:pointer; -webkit-tap-highlight-color:transparent; animation:float 4.4s ease-in-out infinite; }
     .orb-button:focus-visible { outline:2px solid #e8d2ff; outline-offset:12px; }
     .orb-button:disabled { cursor:wait; opacity:.65; }
-    .orb-halo { position:absolute; inset:-24%; border-radius:50%; background:radial-gradient(circle,rgba(143,212,255,.18),rgba(153,104,255,.11) 39%,transparent 69%); filter:blur(12px); }
-    .orb-ring { position:absolute; width:121%; height:39%; border:1px solid rgba(226,192,255,.5); border-radius:50%; transform:rotate(-23deg); box-shadow:0 0 16px rgba(179,142,255,.35),inset 0 0 12px rgba(179,142,255,.18); }
-    .orb { position:relative; display:grid; place-items:center; width:82%; height:82%; border-radius:50%;
-      background:radial-gradient(ellipse at 30% 19%,rgba(255,255,255,.95),rgba(226,245,255,.6) 4%,transparent 20%),radial-gradient(ellipse at 60% 72%,rgba(77,194,244,.38),transparent 34%),radial-gradient(circle at 38% 28%,#9394df,#425e9a 27%,#1f2b61 51%,#17133b 78%,#080b20);
-      box-shadow:inset -14px -19px 35px #080a23,inset 3px 3px 13px rgba(226,244,255,.45),0 0 30px rgba(151,153,255,.33),0 0 75px rgba(99,160,246,.18); border:1px solid rgba(230,238,255,.45); overflow:hidden; }
-    .orb::after { content:''; position:absolute; inset:9%; border:1px solid rgba(255,255,255,.1); border-radius:50%; transform:rotate(21deg); }
-    .orb-symbol { color:#fff5d4; font-size:clamp(55px,16vw,76px); line-height:1; text-shadow:0 0 18px #fde6a4,0 0 34px #c5a6ff; transform:translateY(-3px); }
+    .orb-halo { position:absolute; inset:-25%; border-radius:50%; background:radial-gradient(circle,rgba(255,210,139,.25),rgba(184,111,196,.13) 37%,transparent 69%); filter:blur(14px); animation:halo-pulse 3.8s ease-in-out infinite; }
+    .orb-ring { position:absolute; width:114%; height:37%; border:1px solid rgba(255,224,171,.52); border-radius:50%; box-shadow:0 0 13px rgba(255,199,117,.27),inset 0 0 12px rgba(244,189,151,.12); animation:orbit 18s linear infinite; }
+    .orb-ring.second { width:119%; height:42%; border-color:rgba(192,210,255,.27); animation:orbit-reverse 24s linear infinite; }
+    .orb-art { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 0 20px rgba(255,201,119,.32)); animation:globe-glow 3.8s ease-in-out infinite; }
+    .orb-button:active .orb-art { transform:scale(.97); }
+    .globe-snow { position:absolute; left:10%; top:23%; width:80%; height:75%; border-radius:50%; overflow:hidden; pointer-events:none; }
+    .globe-snow i, .intro-snow i { position:absolute; left:var(--x); top:-8%; width:var(--size); height:var(--size); border-radius:50%; background:#fff; box-shadow:0 0 6px #d7f4ff; opacity:var(--opacity); }
+    .globe-snow i { animation:globe-snowfall var(--duration) var(--delay) linear infinite; }
+    .orb-spark { position:absolute; left:var(--x); top:var(--y); color:#fff1c4; font-size:var(--size); line-height:1; text-shadow:0 0 8px #ffce79,0 0 18px #ffb572; pointer-events:none; animation:twinkle 2.8s var(--delay) ease-in-out infinite; }
     .intro-title { margin:28px 0 0; font-size:clamp(20px,5.4vw,27px); font-weight:600; letter-spacing:.14em; color:#f8eefe; }
     .intro-hint { margin:10px 0 0; color:#bcaed0; font-size:13px; letter-spacing:.1em; }
     .intro-stars { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
     .intro-stars span { position:absolute; color:#f9e8ff; font-size:var(--size); left:var(--x); top:var(--y); opacity:.55; animation:twinkle 3s var(--delay) ease-in-out infinite; }
+    .intro-snow { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .intro-snow i { animation:intro-snowfall var(--duration) var(--delay) linear infinite; }
     .burst { position:absolute; inset:0; pointer-events:none; z-index:4; overflow:hidden; }
     .burst .spark { position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); border-radius:50%; background:var(--color); opacity:0; box-shadow:0 0 8px var(--color); }
     .burst .spark.trail { width:calc(var(--size) * 4); height:calc(var(--size) * .55); border-radius:100%; }
@@ -156,6 +161,12 @@
     .stage.open .burst .shockwave.fifth { animation-delay:.64s; }
     @keyframes float { 50% { transform:translateY(-9px); } }
     @keyframes twinkle { 50% { opacity:.13; transform:scale(.7); } }
+    @keyframes halo-pulse { 50% { opacity:.55; transform:scale(.92); } }
+    @keyframes globe-glow { 50% { filter:drop-shadow(0 0 30px rgba(255,208,132,.62)); } }
+    @keyframes orbit { from { transform:rotate(-23deg); } to { transform:rotate(337deg); } }
+    @keyframes orbit-reverse { from { transform:rotate(28deg); } to { transform:rotate(-332deg); } }
+    @keyframes globe-snowfall { to { transform:translate3d(var(--drift),calc(clamp(232px,67vw,292px) - 16px),0); } }
+    @keyframes intro-snowfall { to { transform:translate3d(var(--drift),110svh,0); } }
     @keyframes burst {
       0% { opacity:0; transform:translate(-50%,-50%) rotate(var(--angle)) scale(.2); }
       12% { opacity:1; }
@@ -174,6 +185,7 @@
 <body>
   <div class="stage" id="stage">
     <section class="intro" id="intro" aria-label="圣诞惊喜">
+      <div class="intro-snow" id="intro-snow" aria-hidden="true"></div>
       <div class="intro-stars" aria-hidden="true">
         <span style="--x:15%;--y:26%;--size:14px;--delay:-.8s">✦</span>
         <span style="--x:78%;--y:21%;--size:10px;--delay:-2s">✧</span>
@@ -184,8 +196,14 @@
       </div>
       <p class="eyebrow">A little Christmas wish</p>
       <button class="orb-button" id="open-gift" type="button" aria-label="打开圣诞惊喜" disabled>
-        <span class="orb-halo" aria-hidden="true"></span><span class="orb-ring" aria-hidden="true"></span>
-        <span class="orb" aria-hidden="true"><span class="orb-symbol">✦</span></span>
+        <span class="orb-halo" aria-hidden="true"></span>
+        <span class="orb-ring" aria-hidden="true"></span><span class="orb-ring second" aria-hidden="true"></span>
+        <img class="orb-art" src="christmas-globe.png" alt="" decoding="async" aria-hidden="true">
+        <span class="globe-snow" id="globe-snow" aria-hidden="true"></span>
+        <span class="orb-spark" style="--x:3%;--y:24%;--size:16px;--delay:-.3s" aria-hidden="true">✦</span>
+        <span class="orb-spark" style="--x:92%;--y:30%;--size:12px;--delay:-1.4s" aria-hidden="true">✦</span>
+        <span class="orb-spark" style="--x:1%;--y:76%;--size:11px;--delay:-2.1s" aria-hidden="true">✧</span>
+        <span class="orb-spark" style="--x:90%;--y:73%;--size:17px;--delay:-.9s" aria-hidden="true">✦</span>
       </button>
       <p class="intro-title">一份圣诞惊喜</p><p class="intro-hint" id="intro-hint">正在准备惊喜…</p>
     </section>
@@ -224,6 +242,25 @@
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let opened = false;
 
+      for (const [layerId, count, minDuration, maxDuration] of [
+        ["intro-snow", 38, 9, 18], ["globe-snow", 24, 3.5, 7]
+      ]) {
+        const layer = document.getElementById(layerId);
+        const flakes = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) {
+          const flake = document.createElement("i");
+          const duration = minDuration + Math.random() * (maxDuration - minDuration);
+          flake.style.setProperty("--x", (Math.random() * 100) + "%");
+          flake.style.setProperty("--size", (1.4 + Math.random() * 2.7) + "px");
+          flake.style.setProperty("--opacity", .3 + Math.random() * .65);
+          flake.style.setProperty("--duration", duration + "s");
+          flake.style.setProperty("--delay", (-Math.random() * duration) + "s");
+          flake.style.setProperty("--drift", (-18 + Math.random() * 36) + "px");
+          flakes.appendChild(flake);
+        }
+        layer.appendChild(flakes);
+      }
+
       // The traditional "Jingle Bells" chorus, arranged for synthesized music box.
       // Durations are measured in eighth notes; null slots sustain the preceding note.
       const melodyNotes = [
@@ -245,8 +282,9 @@
       const chords = ["C","C","C","C","F","C","G","G",
                       "C","C","C","C","F","C","G","C"];
       const beatSeconds = 60 / 112 / 2;
-      let audioContext = null, masterGain = null, musicTimer = null;
+      let audioContext = null, masterGain = null, musicTimer = null, musicStartTimer = null;
       let musicEnabled = true, musicStarted = false, musicRun = 0, beat = 0;
+      const activeNotes = new Set();
 
       function updateMusicButton(message) {
         musicToggle.textContent = message || (musicEnabled ? "♫ 音乐：开" : "♪ 音乐：关");
@@ -264,13 +302,18 @@
         envelope.gain.exponentialRampToValueAtTime(.0001, time + length);
         oscillator.connect(envelope);
         envelope.connect(masterGain);
+        activeNotes.add(oscillator);
         oscillator.start(time);
         oscillator.stop(time + length + .03);
-        oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+        oscillator.onended = () => {
+          activeNotes.delete(oscillator);
+          oscillator.disconnect();
+          envelope.disconnect();
+        };
       }
 
       function playBeat(run) {
-        if (run !== musicRun || !musicEnabled || document.hidden || !audioContext) return;
+        if (run !== musicRun || !opened || !musicEnabled || document.hidden || !audioContext) return;
         if (audioContext.state !== "running") {
           musicEnabled = false;
           updateMusicButton("♪ 点按开启音乐");
@@ -295,14 +338,21 @@
       function pauseMusic() {
         musicRun++;
         if (musicTimer !== null) window.clearTimeout(musicTimer);
-        musicTimer = null;
+        if (musicStartTimer !== null) window.clearTimeout(musicStartTimer);
+        musicTimer = musicStartTimer = null;
+        if (masterGain && audioContext) {
+          masterGain.gain.cancelScheduledValues(0);
+          masterGain.gain.value = 0;
+        }
+        for (const oscillator of activeNotes) oscillator.stop();
+        activeNotes.clear();
         if (audioContext && audioContext.state === "running") {
           audioContext.suspend().catch(() => {});
         }
       }
 
       function startMusic() {
-        if (!musicEnabled || document.hidden || musicTimer !== null) return;
+        if (!opened || !musicEnabled || document.hidden || musicTimer !== null || musicStartTimer !== null) return;
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) {
           musicEnabled = false;
@@ -314,16 +364,27 @@
           if (!audioContext) {
             audioContext = new Audio();
             masterGain = audioContext.createGain();
-            masterGain.gain.value = .35;
+            masterGain.gain.value = 0;
             masterGain.connect(audioContext.destination);
           }
           musicStarted = true;
           const run = ++musicRun;
           audioContext.resume().then(() => {
-            if (run !== musicRun || !musicEnabled || document.hidden) return;
+            if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
             if (audioContext.state !== "running") throw new Error("Audio is blocked");
             updateMusicButton();
-            playBeat(run);
+            // Unlock audio on the tap, then wait until the opening screen has faded.
+            const startWhenReady = () => {
+              musicStartTimer = null;
+              if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
+              if (getComputedStyle(intro).visibility !== "hidden") {
+                musicStartTimer = window.setTimeout(startWhenReady, 50);
+                return;
+              }
+              masterGain.gain.setValueAtTime(.35, audioContext.currentTime);
+              playBeat(run);
+            };
+            startWhenReady();
           }).catch(() => {
             if (run !== musicRun) return;
             musicEnabled = false;
@@ -1008,7 +1069,6 @@
       }
       openGift.addEventListener("click", () => {
         if (openGift.disabled) return;
-        if (musicEnabled && musicTimer === null) startMusic();
         opened = true;
         begin = performance.now() - (reduceMotion.matches ? 8000 : 2300);
         stage.classList.add("open");
@@ -1016,9 +1076,11 @@
         scene.removeAttribute("aria-hidden");
         openGift.tabIndex = -1;
         replay.focus({preventScroll: true});
+        if (musicEnabled) startMusic();
       });
       replay.addEventListener("click", () => {
         opened = false;
+        pauseMusic();
         stage.classList.remove("open");
         intro.removeAttribute("aria-hidden");
         scene.setAttribute("aria-hidden", "true");
@@ -1031,7 +1093,7 @@
           pauseMusic();
         } else {
           begin += performance.now() - pausedAt; paused = false;
-          if (musicEnabled && musicStarted) startMusic();
+          if (opened && musicEnabled && musicStarted) startMusic();
         }
       });
       image.onload = () => {
