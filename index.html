@@ -30,21 +30,42 @@
     }
     .greeting {
       flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(7px, 2.2vw, 11px);
       margin: 0 0 2px;
       padding: 2px 8px 8px;
-      font-size: clamp(25px, 5.2svh, 39px);
-      font-weight: 700;
-      letter-spacing: .035em;
+      font-family: Georgia, "Songti SC", "STSong", "SimSun", serif;
+      font-size: clamp(25px, 5.2svh, 38px);
+      font-weight: 600;
+      letter-spacing: .07em;
       line-height: 1.22;
       color: #d5faff;
-      filter: drop-shadow(0 0 9px rgba(194, 214, 255, .32));
+      filter: drop-shadow(0 0 11px rgba(210, 200, 255, .38));
+    }
+    .greeting::before, .greeting::after {
+      content: "✦";
+      flex: 0 0 auto;
+      color: #ffe4b1;
+      font-family: sans-serif;
+      font-size: clamp(9px, 1.7svh, 13px);
+      line-height: 1;
+      opacity: .8;
+      animation: greeting-sparkle 3.2s ease-in-out infinite;
+    }
+    .greeting::after {
+      animation-delay: -1.6s;
     }
     .greeting span {
       display: inline-block;
-      background: linear-gradient(105deg, #93fff0 6%, #65caff 42%, #bf9aff 74%, #ffc7ed);
+      background: linear-gradient(105deg, #fff1d6 3%, #ffd4ed 25%, #a9f5ff 52%, #cfbaff 76%, #fff1d6 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+    @keyframes greeting-sparkle {
+      50% { opacity: .35; transform: scale(.75); }
     }
     canvas {
       display: block;
