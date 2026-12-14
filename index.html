@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#060611">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://snowpost-ww26-d7f3.vqg5p4g8dh.chatgpt.site; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>To：万万 · 圣诞星愿</title>
   <style>
     :root { color-scheme: dark; }
@@ -224,6 +226,8 @@
     }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; transition-delay:0ms !important; } }
   </style>
+  <link rel="stylesheet" href="gift.css">
+  <link rel="icon" href="parcel.svg" type="image/svg+xml">
 </head>
 <body>
   <div class="stage" id="stage">
@@ -265,9 +269,78 @@
     <h1 class="greeting"><span>To：万万</span></h1>
     <span class="loading" id="loading">正在点亮圣诞树…</span>
     <canvas id="tree" width="600" height="830" role="img" aria-label="彩灯圣诞树，树顶的五角星旋转，枝头挂着彩球、珍珠链、水晶和铃铛，两侧光球上浮、雪花飘落。树下写着 2026 圣诞快乐。"></canvas>
-    <button class="replay" id="replay" type="button">再看一次 ↻</button>
+    <button class="replay" id="replay" type="button">再看一次</button>
+    <div class="present-slot" aria-live="polite">
+      <button type="button" id="present" aria-haspopup="dialog" aria-controls="letter" hidden>
+        <img src="parcel.svg" width="62" height="54" alt="">
+        <span id="present-text">拆开圣诞礼物</span>
+      </button>
+    </div>
   </main>
   </div>
+  <dialog id="letter" aria-labelledby="letter-title" aria-describedby="letter-note">
+    <div class="paper">
+      <button type="button" id="close-letter" aria-label="关闭礼物" autofocus>
+        <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+      <header class="postal-head">
+        <div class="parcel-banner" aria-hidden="true">
+          <img src="parcel.svg" alt="" width="92" height="80">
+          <svg class="sent-art" viewBox="0 0 128 100" width="110" height="86" fill="none">
+            <g fill="#dfa449">
+              <path d="M19 3q1 10 9 10-8 1-9 10-1-9-9-10 8 0 9-10M109 5q1 8 7 8-6 1-7 8-1-7-7-8 6 0 7-8M120 58q.5 6 5 6-5 1-5 6-1-5-6-6 5 0 6-6M6 66q.5 5 5 5-4.5.5-5 5-.5-4.5-5-5 4.5 0 5-5"/>
+              <circle cx="87" cy="5" r="2"/><circle cx="5" cy="39" r="2"/><circle cx="121" cy="29" r="2"/>
+            </g>
+            <g stroke-linecap="round" stroke-linejoin="round" transform="rotate(-6 64 54)">
+              <rect x="15" y="24" width="98" height="62" rx="5" fill="#ae3041"/>
+              <path d="M16 82 62 48q2-1 4 0l46 34q0 4-4 4H20q-4 0-4-4" fill="#ca4050" stroke="#e36b6b"/>
+              <path d="M16 27q0-3 4-3h88q4 0 4 3L67 62q-3 2-6 0z" fill="#de4e54" stroke="#f09579"/>
+              <path d="M18 29 62 59q2 1 4 0l44-30" stroke="#ffe0a9" stroke-dasharray="3 4" stroke-width="1.3"/>
+              <g class="stamp"><circle cx="64" cy="59" r="16" fill="#ffe5a4"/><circle cx="64" cy="59" r="13.5" fill="#2a6251"/><path d="m57 58 5 5 9-10" stroke="#fff3c8" stroke-width="3"/></g>
+            </g>
+          </svg>
+        </div>
+        <div class="postmark" lang="en">Christmas Post</div>
+        <h2 id="letter-title" tabindex="-1">万万，圣诞快乐！</h2>
+        <p id="letter-note">树下有份礼物，想寄到你手里。</p>
+      </header>
+      <form id="address-form" novalidate method="post" autocomplete="off">
+        <label for="recipient">收件人</label>
+        <input id="recipient" type="text" maxlength="32" placeholder="怎么称呼你" required enterkeyhint="next" autocomplete="shipping name">
+        <label for="mobile">手机号</label>
+        <input id="mobile" type="tel" inputmode="tel" maxlength="24" placeholder="方便快递员联系你" required enterkeyhint="next" autocomplete="shipping tel">
+        <label for="address">收货地址</label>
+        <textarea id="address" rows="2" maxlength="200" placeholder="省、市、区县、街道和门牌号" required autocomplete="shipping street-address"></textarea>
+        <p class="privacy">
+          <svg width="15" height="16" viewBox="0 0 18 20" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" aria-hidden="true"><rect x="2.7" y="8" width="12.6" height="10" rx="2"/><path d="M5 8V6a4 4 0 0 1 8 0v2M9 12v2"/></svg>
+          <span>信息将加密发给送礼人，仅用于寄送这份礼物。</span>
+        </p>
+        <p id="form-error" role="alert" hidden></p>
+        <button class="seal" id="claim" type="submit">确认领取礼物</button>
+      </form>
+      <section id="undelivered" hidden>
+        <button class="seal" id="retry" type="button">重新投递</button>
+        <p>也可以把下方的加密口令私发给送礼人。收到口令后，对方就能解密查看地址。</p>
+        <textarea id="code" aria-label="加密口令" readonly rows="3" spellcheck="false"></textarea>
+        <button type="button" id="copy-code" class="alternative">复制加密口令</button>
+        <p id="copy-result" role="status"></p>
+        <button class="change-address" type="button" id="correct">返回修改地址</button>
+      </section>
+      <section id="received" hidden>
+        <div class="slip">
+          <button type="button" id="copy-receipt" aria-label="复制礼物回执编号">
+            <span id="receipt-hint" role="status">礼物回执</span>
+            <strong id="receipt"></strong>
+            <svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 20 20"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13q-2 0-2-2V4q0-2 2-2h7q2 0 2 2"/></svg>
+          </button>
+        </div>
+        <button class="seal" type="button" id="back-tree">回到圣诞树</button>
+        <button class="change-address" id="another" type="button">重新填写地址</button>
+      </section>
+      <div class="post-stars" aria-hidden="true">✦</div>
+    </div>
+  </dialog>
+  <script defer src="gift.js"></script>
   <script>
     (() => {
       const W = 600, H = 830;
@@ -536,6 +609,12 @@
       const glassHues = [42, 340, 171, 224, 280];
       const baubles = [], driftingOrbs = [];
       let begin = performance.now();
+      let litAt = null;
+      const present = document.getElementById("present");
+      const letter = document.getElementById("letter");
+      present.addEventListener("click", () => {
+        if (!present.hasAttribute("data-ready")) document.getElementById("present-text").textContent = "请刷新后再试";
+      });
       let paused = document.hidden;
       let pausedAt = begin;
 
@@ -1122,6 +1201,10 @@
       function frame(now) {
         if (paused || !opened) { requestAnimationFrame(frame); return; }
         const t = reduceMotion.matches ? 8 : (now - begin)/1000;
+        // At animation time 7 the tree has finished its fade. Count only visible time.
+        if (litAt === null && t >= 7) litAt = now;
+        if (litAt !== null && present.hidden && now - litAt >= 3000) present.hidden = false;
+        if (letter.open || letter.hasAttribute("open")) { requestAnimationFrame(frame); return; }
         drawSnow(t);
         ctx.clearRect(0,0,W,H);
         for (const s of stars) {
@@ -1161,6 +1244,8 @@
       openGift.addEventListener("click", () => {
         if (openGift.disabled) return;
         opened = true;
+        litAt = null;
+        present.hidden = true;
         begin = performance.now() - (reduceMotion.matches ? 8000 : 2300);
         stage.classList.add("open");
         intro.setAttribute("aria-hidden", "true");
@@ -1171,6 +1256,8 @@
       });
       replay.addEventListener("click", () => {
         opened = false;
+        litAt = null;
+        present.hidden = true;
         pauseMusic();
         stage.classList.remove("open");
         intro.removeAttribute("aria-hidden");
@@ -1183,7 +1270,10 @@
           paused = true; pausedAt = performance.now();
           pauseMusic();
         } else {
-          begin += performance.now() - pausedAt; paused = false;
+          const hiddenTime = performance.now() - pausedAt;
+          begin += hiddenTime;
+          if (litAt !== null) litAt += hiddenTime;
+          paused = false;
           if (opened && musicEnabled && musicStarted) startMusic();
         }
       });
