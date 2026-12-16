@@ -3,49 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#051519">
+  <meta name="theme-color" content="#03120d">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://snowpost-ww26-d7f3.vqg5p4g8dh.chatgpt.site; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>To：万万 · 圣诞星愿</title>
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="parcel.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="night.css">
+  <link rel="stylesheet" href="night.css?v=solstice">
+  <link rel="preload" href="solstice.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="foyer.css">
   <link rel="stylesheet" href="gift.css?v=3d">
 </head>
 <body>
   <div class="stage" id="stage">
-    <section class="intro" id="intro" aria-label="圣诞惊喜">
-      <div class="intro-aurora" aria-hidden="true"></div>
-      <div class="intro-snow" id="intro-snow" aria-hidden="true"></div>
-      <div class="intro-particles" id="intro-particles" aria-hidden="true"></div>
-      <div class="intro-meteors" id="intro-meteors" aria-hidden="true"></div>
-      <div class="intro-stars" aria-hidden="true">
-        <span style="--x:15%;--y:26%;--size:14px;--delay:-.8s">✦</span>
-        <span style="--x:78%;--y:21%;--size:10px;--delay:-2s">✧</span>
-        <span style="--x:84%;--y:57%;--size:15px;--delay:-1s">✦</span>
-        <span style="--x:20%;--y:65%;--size:10px;--delay:-1.7s">✧</span>
-        <span style="--x:42%;--y:15%;--size:8px;--delay:-.3s">✦</span>
-        <span style="--x:70%;--y:78%;--size:9px;--delay:-2.4s">✧</span>
+    <section class="intro" id="intro" aria-label="万万的圣诞礼盒">
+      <div class="velvet" aria-hidden="true"></div>
+      <div class="case">
+        <div class="mount" aria-hidden="true">
+          <div class="base"></div>
+          <div class="leaf left">
+            <div class="lid"></div><div class="brass"></div>
+          </div>
+          <div class="leaf right">
+            <div class="lid"></div><div class="brass"></div>
+          </div>
+          <div class="inscription">
+            <span class="occasion" lang="en">Christmas <i></i> 2026</span>
+            <span class="monogram" lang="en">For Wanwan</span>
+            <span class="recipient-name"><i></i>万万亲启<i></i></span>
+          </div>
+          <div class="clasp">
+            <div class="aureole"></div>
+            <div class="setting">
+              <img src="polaris.webp" class="ruby" alt="" draggable="false" fetchpriority="high">
+            </div>
+          </div>
+          <div class="invitation"><span id="intro-hint">正在准备</span></div>
+        </div>
+        <button id="open-gift" class="open-case" type="button" disabled aria-label="轻触星星，打开万万的圣诞礼盒"></button>
       </div>
-      <p class="eyebrow">Christmas · 2026</p>
-      <button class="orb-button" id="open-gift" type="button" aria-label="打开圣诞惊喜" disabled>
-        <span class="orb-halo" aria-hidden="true"></span>
-        <span class="orb-ring" aria-hidden="true"></span><span class="orb-ring second" aria-hidden="true"></span>
-        <span class="orb-dust" id="orb-dust" aria-hidden="true"></span>
-        <img class="orb-art" src="christmas-globe.png" alt="" decoding="async" aria-hidden="true">
-        <span class="globe-snow" id="globe-snow" aria-hidden="true"></span>
-        <span class="orb-spark" style="--x:3%;--y:24%;--size:16px;--delay:-.3s" aria-hidden="true">✦</span>
-        <span class="orb-spark" style="--x:92%;--y:30%;--size:12px;--delay:-1.4s" aria-hidden="true">✦</span>
-        <span class="orb-spark" style="--x:1%;--y:76%;--size:11px;--delay:-2.1s" aria-hidden="true">✧</span>
-        <span class="orb-spark" style="--x:90%;--y:73%;--size:17px;--delay:-.9s" aria-hidden="true">✦</span>
-      </button>
-      <p class="intro-title">一份圣诞惊喜</p><p class="intro-hint" id="intro-hint">正在准备惊喜…</p>
+      <canvas class="glints" id="glints" aria-hidden="true"></canvas>
     </section>
-    <div class="burst" id="burst" aria-hidden="true">
-      <div class="flash"></div>
-      <div class="shockwave"></div><div class="shockwave second"></div><div class="shockwave third"></div>
-      <div class="shockwave fourth"></div><div class="shockwave fifth"></div>
-    </div>
     <main class="scene" id="scene" aria-hidden="true">
       <canvas id="tree" role="img" aria-label="雪夜里缓缓旋转的立体圣诞树，松枝间是红金挂球、珍珠和灯串，金色星尘环绕树顶星星。可以滑动旋转。"></canvas>
       <div id="tree-frame" aria-hidden="true"></div>
@@ -142,6 +140,7 @@
   <script defer src="fir.js"></script>
   <script defer src="winter.js"></script>
   <script defer src="winter-fallback.js"></script>
-  <script defer src="card.js"></script>
+  <script defer src="foyer.js"></script>
+  <script defer src="card.js?v=solstice"></script>
 </body>
 </html>

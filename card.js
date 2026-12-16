@@ -8,72 +8,8 @@
   const openGift = document.getElementById("open-gift");
   const musicToggle = document.getElementById("music-toggle");
   const hint = document.getElementById("intro-hint");
-  const burst = document.getElementById("burst");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let opened = false;
-
-  for (const [layerId, count, minDuration, maxDuration] of [
-    ["intro-snow", 38, 9, 18], ["globe-snow", 24, 3.5, 7]
-  ]) {
-    const layer = document.getElementById(layerId);
-    const flakes = document.createDocumentFragment();
-    for (let i = 0; i < count; i++) {
-      const flake = document.createElement("i");
-      const duration = minDuration + Math.random() * (maxDuration - minDuration);
-      flake.style.setProperty("--x", (Math.random() * 100) + "%");
-      flake.style.setProperty("--size", (1.4 + Math.random() * 2.7) + "px");
-      flake.style.setProperty("--opacity", .3 + Math.random() * .65);
-      flake.style.setProperty("--duration", duration + "s");
-      flake.style.setProperty("--delay", (-Math.random() * duration) + "s");
-      flake.style.setProperty("--drift", (-18 + Math.random() * 36) + "px");
-      flakes.appendChild(flake);
-    }
-    layer.appendChild(flakes);
-  }
-
-  const particleColors = ["#ffe4a5", "#ffd1ea", "#c1efff", "#e4c8ff"];
-  const introParticles = document.createDocumentFragment();
-  for (let i = 0; i < 90; i++) {
-    const particle = document.createElement("i");
-    const duration = 3 + Math.random() * 5;
-    particle.style.setProperty("--x", (4 + Math.random() * 92) + "%");
-    particle.style.setProperty("--y", (4 + Math.random() * 92) + "%");
-    particle.style.setProperty("--size", (1.2 + Math.random() * 2.6) + "px");
-    particle.style.setProperty("--color", particleColors[i % particleColors.length]);
-    particle.style.setProperty("--opacity", .4 + Math.random() * .5);
-    particle.style.setProperty("--duration", duration + "s");
-    particle.style.setProperty("--delay", (-Math.random() * duration) + "s");
-    particle.style.setProperty("--drift", (-20 + Math.random() * 40) + "px");
-    introParticles.appendChild(particle);
-  }
-  document.getElementById("intro-particles").appendChild(introParticles);
-
-  const orbitingDust = document.createDocumentFragment();
-  for (let i = 0; i < 32; i++) {
-    const particle = document.createElement("i");
-    const angle = i * Math.PI * 2 / 32;
-    const duration = 2 + Math.random() * 3;
-    particle.style.setProperty("--x", (50 + Math.cos(angle) * 47) + "%");
-    particle.style.setProperty("--y", (50 + Math.sin(angle) * 38) + "%");
-    particle.style.setProperty("--size", (i % 4 === 0 ? 4 : 2) + "px");
-    particle.style.setProperty("--color", particleColors[i % particleColors.length]);
-    particle.style.setProperty("--duration", duration + "s");
-    particle.style.setProperty("--delay", (-Math.random() * duration) + "s");
-    orbitingDust.appendChild(particle);
-  }
-  document.getElementById("orb-dust").appendChild(orbitingDust);
-
-  const meteors = document.createDocumentFragment();
-  for (let i = 0; i < 6; i++) {
-    const meteor = document.createElement("i");
-    const duration = 6 + Math.random() * 6;
-    meteor.style.setProperty("--x", (-10 + Math.random() * 85) + "%");
-    meteor.style.setProperty("--y", (12 + Math.random() * 70) + "%");
-    meteor.style.setProperty("--duration", duration + "s");
-    meteor.style.setProperty("--delay", (-Math.random() * duration) + "s");
-    meteors.appendChild(meteor);
-  }
-  document.getElementById("intro-meteors").appendChild(meteors);
 
   // The traditional "Jingle Bells" chorus, arranged for synthesized music box.
   // Durations are measured in eighth notes; null slots sustain the preceding note.
@@ -165,7 +101,7 @@
     }
   }
 
-  function startMusic() {
+  function startMusic(unlock = false) {
     if (!opened || !musicEnabled || document.hidden || musicTimer !== null || musicStartTimer !== null) return;
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) {
@@ -187,7 +123,15 @@
         if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
         if (audioContext.state !== "running") throw new Error("Audio is blocked");
         updateMusicButton();
-        // Unlock audio on the tap, then wait until the opening screen has faded.
+        // A short bell at the clasp, followed by the existing music box.
+        if (unlock && !reduceMotion.matches) {
+          const at = audioContext.currentTime + .015;
+          masterGain.gain.setValueAtTime(.27, at);
+          for (const [pitch, delay, strength] of [[83,0,.13],[90,.139,.074],[95,.307,.054]]) {
+            note(pitch, at + delay, 1.24, strength, "sine");
+            note(pitch+12, at + delay, .54, strength*.22, "sine");
+          }
+        }
         const startWhenReady = () => {
           musicStartTimer = null;
           if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
@@ -215,24 +159,6 @@
     updateMusicButton();
     if (musicEnabled) startMusic(); else pauseMusic();
   });
-  // Layer short streaks and glowing motes into a single, finite opening burst.
-  const burstCount = 134;
-  const burstReach = Math.min(Math.hypot(window.innerWidth, window.innerHeight) * .68, 650);
-  for (let i = 0; i < burstCount; i++) {
-    const dot = document.createElement("span");
-    const angle = Math.PI * 2 * (i / burstCount) + (Math.random() - .5) * .1;
-    const distance = burstReach * (.25 + Math.random() * .75);
-    dot.className = i % 3 === 0 ? "spark trail" : "spark";
-    dot.style.setProperty("--dx", (Math.cos(angle) * distance) + "px");
-    dot.style.setProperty("--dy", (Math.sin(angle) * distance) + "px");
-    dot.style.setProperty("--angle", angle + "rad");
-    dot.style.setProperty("--size", (2 + Math.random() * 4) + "px");
-    dot.style.setProperty("--duration", (1.35 + Math.random() * .8) + "s");
-    dot.style.setProperty("--delay", (Math.random() * .35) + "s");
-    dot.style.setProperty("--color", ["#fff5d9", "#a7ddda", "#ffe8a4", "#ffcb89", "#ffdfad"][i % 5]);
-    burst.appendChild(dot);
-  }
-
 
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
@@ -262,7 +188,7 @@
       makeFallback();
     }
     openGift.disabled=false;
-    hint.textContent="轻触光球，打开惊喜";
+    hint.textContent="轻触星星开启";
   }
   function frame(now){
     if(!opened||document.hidden)return;
@@ -333,7 +259,7 @@
     openGift.tabIndex=-1;
     replay.focus({preventScroll:true});
     intro.setAttribute("aria-hidden","true");
-    if(musicEnabled)startMusic();
+    if(musicEnabled)startMusic(true);
     begin=performance.now();
     cancelAnimationFrame(loop);
     loop=requestAnimationFrame(frame);

@@ -1,0 +1,201 @@
+/* A pair of hinged covers in front of the live winter scene. */
+@font-face {
+  font-family:Lettering;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url("lettering.woff2") format("woff2")
+}
+.intro {
+  --size:min(87vw,57vh,770px);
+  --size:min(87vw,57svh,770px);
+  --u:calc(var(--size)/100);
+  --ink:Lettering,"Songti SC","STSong","SimSun",serif;
+  --gold-foil:linear-gradient(172deg,#a97436 4%,#fff4ca 27%,#ffdfa4 42%,#e7aa55 55%,#ffecb2 69%,#c6802a 92%);
+  position:absolute;inset:0;z-index:3;
+  display:grid;place-items:center;isolation:isolate;
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+  transition:opacity .42s,visibility 0s;
+}
+.velvet {
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,transparent 30%,#0306042b 93%),
+    url("velvet.webp") center/cover no-repeat,#010e09;
+  pointer-events:none
+}
+.velvet::after {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 13% 18%,#ffc76819,transparent 23%),
+    radial-gradient(ellipse at 90% 79%,#f1a02c1c,transparent 24%);
+  animation:candlelight 5s infinite alternate ease-in-out
+}
+@keyframes candlelight {from{opacity:.1}to{opacity:1}}
+@media (orientation:portrait){
+  .velvet{
+    width:100vh;width:100dvh;height:100vw;
+    inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(-90deg)
+  }
+}
+.case {
+  width:var(--size);height:calc(var(--size)*1.5);
+  position:relative;perspective:calc(var(--size)*2.7);
+  perspective-origin:50% 48%;transform-style:preserve-3d;
+  animation:arrival 1.24s cubic-bezier(.15,.65,.21,1) both
+}
+@keyframes arrival {
+  from {opacity:.55;transform:translateY(1.3%) scale(.964)}
+  to {opacity:1;transform:none}
+}
+.mount {
+  position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));
+  transition:transform .53s ease-out
+}
+.base {
+  position:absolute;inset:-.42% -.72% -1.32%;border-radius:1.4% / 1%;
+  background:linear-gradient(103deg,#5d3012,#eaa74e 1%,#34210d 2.4%,#161b10 6%,#081a11 93%,#956529 98%,#ffe29e 99%,#472609);
+  box-shadow:0 1px 1px #fce7a79c,inset 0 -2px 1px #291c06,
+    0 calc(.62 * var(--u)) 0 #0a160e,0 calc(.85 * var(--u)) 0 #47361b,
+    calc(1.5 * var(--u)) calc(2.7 * var(--u)) calc(4 * var(--u)) #000e,
+    2px calc(4 * var(--u)) calc(14 * var(--u)) #000c,
+    1px 0 calc(7 * var(--u)) #0009
+}
+.base::after{
+  content:"";position:absolute;inset:auto 0 .24% 0;height:.9%;border-radius:0 0 3px 3px;
+  background:linear-gradient(90deg,#48300f,#ffecb0 2%,#82572a 4%,#e4ba6e 26%,#402b10 60%,#a87432 94%,#eed8a0 98%,#5c3309);
+  box-shadow:inset 0 1px 1px #fff4b889,inset 0 -2px 1px #0d0801c7
+}
+.leaf {position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d}
+.left {left:0;transform-origin:left;--angle:-111deg;--reverse:90deg;--side:right}
+.right {right:0;transform-origin:right;--angle:111deg;--reverse:-90deg;--side:left}
+.lid {
+  position:absolute;inset:0;
+  background: #032415 url("solstice.webp") 0 0 /200% 100% no-repeat;
+  box-shadow:inset 0 1px 1px #ffe19788,inset 0 -2px 2px #040800bf;
+  backface-visibility:hidden;
+  border-radius:calc(.82 * var(--u)) 0 0 calc(.82 * var(--u));
+  overflow:hidden
+}
+.left .lid {right:-.2px}
+.right .lid {left:-.2px;background-position:100% 0;border-radius:0 calc(.82 * var(--u)) calc(.82 * var(--u)) 0}
+.lid::before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#000c 0%,#080d050d 5%,transparent 11%,transparent 85%,#01060322 98%,#ffdf8942 99.6%,#000d);
+  mask-image:linear-gradient(black 0%,#0002 11%,#0002 29%,#0009 42%,#0009 50%,#0002 58%,#0002 65%,#0005 74%,black);
+}
+.right .lid::before {transform:scaleX(-1)}
+.lid::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to var(--side),#00170bc4,transparent 38%,#ffce754a 89%,#fff8caee 100%);
+  opacity:0
+}
+.brass{
+  position:absolute;top:0;bottom:0;width:calc(1.5 * var(--u));
+  background:linear-gradient(180deg,#533408,#ecd07d 5%,#925119 25%,#fff6bc 45%,#ac6914 72%,#513818);
+  border-inline:1px solid #ffeaad;
+  transform:rotateY(var(--reverse));backface-visibility:hidden
+}
+.left .brass {left:100%;transform-origin:left}
+.right .brass {right:100%;transform-origin:right}
+.inscription,.invitation,.clasp {position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.inscription{inset:0;filter:drop-shadow(0 1px 1px #100a02)}
+.occasion,.monogram,.recipient-name{
+  position:absolute;left:0;right:0;
+  display:flex;align-items:center;justify-content:center;
+  line-height:1;white-space:nowrap
+}
+.occasion {
+  top:12.6%;font-family:Georgia,"Times New Roman",serif;
+  font-size:calc(2.74 * var(--u));font-weight:400;
+  text-transform:uppercase;letter-spacing:.265em;text-indent:.265em;color:#ecce8d;gap:.76em
+}
+.occasion i {height:.38em;width:.38em;transform:rotate(45deg);background:#efce89}
+.monogram {
+  top:17.2%;font:400 calc(var(--u)*13.05)/1.38 Vibes,Georgia,serif;
+  color:#ffe8ad;text-indent:-.08em;letter-spacing:.004em;word-spacing:.063em;
+  background:var(--gold-foil);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent
+}
+.recipient-name {
+  top:30.4%;font:500 calc(var(--u)*4.9)/1.2 var(--ink);
+  color:#ffe3a8;letter-spacing:.36em;gap:calc(var(--u)*3)
+}
+.recipient-name i {height:1px;width:calc(var(--u)*8);background:linear-gradient(90deg,transparent,#d8aa55);position:relative}
+.recipient-name i:first-child {margin-right:.36em}
+.recipient-name i:last-child {transform:scaleX(-1)}
+.recipient-name i::after{content:"";position:absolute;right:0;top:50%;width:calc(.78 * var(--u));height:calc(.78 * var(--u));background:#efd08d;transform:translateY(-50%) rotate(45deg)}
+.clasp {
+  width:30%;left:35%;height:20%;top:35.6%;
+  transform-style:preserve-3d
+}
+.aureole {
+  position:absolute;inset:-57%;border-radius:50%;
+  background:radial-gradient(closest-side,#ffcf6842, #fab3411c 41%,transparent 84%);
+  animation:breath 3.3s ease-in-out infinite
+}
+@keyframes breath {0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1.08)}}
+.setting {
+  position:absolute;inset:0;
+  filter:drop-shadow(0 calc(.93 * var(--u)) calc(.69 * var(--u)) #000b);
+  transform:translateZ(0);
+  transition:transform .45s, filter .45s
+}
+.ruby {display:block;width:100%;height:100%;object-fit:contain}
+.setting::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 40%,#ffecb380 49%,#fff 50%,#ffebc14d 53%,transparent 59%) 150% 50% /350% 100%;
+  -webkit-mask:center/contain url("polaris.webp") no-repeat;
+  mask:center/contain url("polaris.webp") no-repeat;
+  animation:polish 4.9s .8s infinite ease-in-out;
+}
+@keyframes polish {0%{background-position:150% 50%}35%,100%{background-position:-50% 50%}}
+.invitation {
+  top:58.6%;font:500 calc(4.09 * var(--u))/1.5 var(--ink);
+  color:#ffe8bb;letter-spacing:.22em;text-indent:.22em;
+  text-shadow:0 1px 3px #000,0 0 8px #f9b34f75
+}
+.invitation span{
+  display:inline-block;
+  animation:invite 3.4s infinite ease-in-out
+}
+@keyframes invite{0%,100%{opacity:.86}50%{opacity:1;text-shadow:0 0 12px #edbc7f}}
+.open-case {
+  position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;
+  background:transparent;border:0;border-radius:4px;
+  appearance:none;transform:translateZ(calc(5 * var(--u)))
+}
+.open-case:disabled {cursor:progress}
+.glints {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (hover:hover) {
+  .case:hover .setting {transform:translateZ(calc(7 * var(--u))) scale(1.045);filter:drop-shadow(0 4px 4px #000b) brightness(1.13)}
+}
+.case:active .setting {transform:translateZ(0) scale(.93);transition-duration:.11s}
+/* First release the clasp, then pivot both covers toward the viewer. */
+.open .intro {pointer-events:none;visibility:hidden;opacity:0;transition:opacity .45s 1.06s,visibility 0s 1.51s}
+.open .velvet {animation:withdraw .64s .17s ease-in-out both}
+.open .velvet::after,.open .aureole,.open .setting::after,.open .invitation span {
+  animation-play-state:paused
+}
+.open .scene .switch {animation:controls .62s .94s ease-out both}
+@keyframes controls {from{opacity:0}to{opacity:1}}
+.open .mount {animation:approach 1.42s .05s ease-in both}
+.open .base {animation:reveal .38s .22s both}
+.open .leaf {animation:swing 1.05s .31s cubic-bezier(.48,.12,.26,1) both}
+.open .lid::after {animation:glaze .96s .3s ease both}
+.open .inscription,.open .invitation {animation:reveal .3s .08s ease both}
+.open .clasp {animation:turn-key .7s cubic-bezier(.54,.04,.4,1) both}
+@keyframes withdraw {to{opacity:0}}
+@keyframes reveal {to{opacity:0}}
+@keyframes swing {from{transform:rotateY(0)}to{transform:rotateY(var(--angle))}}
+@keyframes approach {from{transform:translateZ(0)}to{transform:translateZ(calc(var(--size)*1.1))}}
+@keyframes glaze {0%{opacity:0}48%{opacity:.92}100%{opacity:.12}}
+@keyframes turn-key {
+  0%{transform:translateZ(0) rotate(0)}
+  24%{transform:translateZ(calc(3 * var(--u))) rotate(-8deg)}
+  65%{opacity:1;transform:translateZ(calc(39 * var(--u))) rotate(45deg)}
+  100%{opacity:0;transform:translateZ(calc(81 * var(--u))) rotate(57deg)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .case,.open .mount,.open .leaf,.open .clasp,.open .velvet {animation:none}
+  .open .intro {opacity:0;visibility:hidden}
+}
