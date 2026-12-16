@@ -190,67 +190,255 @@
     openGift.disabled=false;
     hint.textContent="轻触星星开启";
   }
+  // Pan is measured in world units at 1x. The projection scales about the
+  // visual centre of the fir, leaving snow, text and all controls screen-fixed.
+  const lens={zoom:1,x:0,y:0,spinning:true}, goal={zoom:1,x:0,y:0};
+  const spinButton=document.getElementById("spin");
+  const zoomIn=document.getElementById("zoom-in");
+  const zoomOut=document.getElementById("zoom-out");
+  const zoomReset=document.getElementById("zoom-reset");
+  const zoomValue=document.getElementById("zoom-value");
+  const instruction=scene.querySelector(".drag-note");
+  const touchDevice=matchMedia("(pointer:coarse)");
+  instruction.textContent=touchDevice.matches?"滑动旋转 · 双指缩放":"拖动旋转 · 滚轮缩放";
+  const points=new Map(), limit=3.2;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+  let bounds,pinch=null,lastTap=null,auto=true,detailAuto=false;
+  let theta=0,rate=0,prevTime=0,hold=0,dirty=true;
+  function measure(){
+    const rect=zone.getBoundingClientRect();
+    const unit=Math.min(rect.height/7.34,rect.width/5.1);
+    bounds={x:rect.left+rect.width/2,y:rect.top+rect.height/2-unit*.08,unit:unit||1};
+    bounds.shift=(scene.clientWidth/2-bounds.x)/bounds.unit;
+  }
+  // The landscape overview shares the canvas with a right-hand greeting.
+  // Button zooms reclaim that space, while pinch and wheel keep their pivot.
+  function reframe(z){return bounds.shift*clamp((z-1)/1.36,0,1)}
+  function controls(){
+    const close=lens.zoom>1.003||goal.zoom>1.003;
+    const spinning=close?detailAuto:auto;
+    lens.spinning=spinning;
+    scene.classList.toggle("closeup",close);
+    const level=String(Number(lens.zoom.toFixed(3)));
+    if(scene.dataset.zoom!==level){
+      scene.dataset.zoom=level;
+      zoomValue.textContent=lens.zoom.toFixed(1)+"×";
+      scene.style.setProperty("--detail",String(clamp((lens.zoom-1)*5.5,0,1)));
+    }
+    const disabled=String(goal.zoom>=limit);
+    if(zoomIn.getAttribute("aria-disabled")!==disabled)zoomIn.setAttribute("aria-disabled",disabled);
+    if(spinButton.getAttribute("aria-pressed")!==String(spinning)){
+      spinButton.setAttribute("aria-pressed",String(spinning));
+      spinButton.title=spinning?"暂停旋转":"开始旋转";
+      spinButton.setAttribute("aria-label",spinButton.title);
+    }
+    if(!close&&(document.activeElement===zoomReset||document.activeElement===zoomOut)){
+      zoomIn.focus({preventScroll:true});
+    }
+  }
+  function invalidate(){
+    dirty=true;still=false;
+  }
+  function resetCamera(){
+    points.clear();pinch=null;drag=null;lastTap=null;
+    auto=!reduceMotion.matches;detailAuto=false;
+    theta=reduceMotion.matches?.25:0;prevTime=0;rate=0;hold=0;manual=velocity=0;
+    Object.assign(goal,{zoom:1,x:0,y:0});Object.assign(lens,goal);
+    scene.classList.remove("view-ready");
+    measure();controls();invalidate();
+  }
+  function aim(z,x,y,instant=false){
+    if(z<1.004)z=1;
+    if(goal.zoom===1&&z>1){detailAuto=false;rate=0;velocity=0}
+    goal.zoom=z;
+    goal.y=clamp(y,-4.08*(z-1),4.15*(z-1));
+    // Narrower at the crown so a drag cannot lose the tree in a corner.
+    const span=Math.max(0,2.53*(z-1)-.402*Math.max(0,goal.y));
+    goal.x=clamp(x,-span,span+reframe(z));
+    if(instant||reduceMotion.matches)Object.assign(lens,goal);
+    controls();invalidate();
+  }
+  function zoomBy(ratio,x,y){
+    const z=clamp(goal.zoom*ratio,1,limit),k=z/goal.zoom;
+    if(x===undefined){
+      aim(z,(goal.x-reframe(goal.zoom))*k+reframe(z),goal.y*k);
+      return;
+    }
+    aim(z,goal.x*k+(1-k)*(x-bounds.x)/bounds.unit,
+          goal.y*k+(1-k)*(y-bounds.y)/bounds.unit);
+  }
+  function resetZoom(){aim(1,0,0)}
+  function toggleSpin(){
+    if(goal.zoom>1)detailAuto=!detailAuto;
+    else auto=!auto;
+    hold=0;velocity=0;controls();invalidate();
+  }
+  zoomIn.addEventListener("click",()=>zoomBy(1.48));
+  zoomOut.addEventListener("click",()=>zoomBy(1/1.48));
+  zoomReset.addEventListener("click",resetZoom);
+  spinButton.addEventListener("click",toggleSpin);
+  scene.addEventListener("wheel",e=>{
+    if(!opened||letter.hasAttribute("open")||!e.deltaY)return;
+    e.preventDefault();
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+    const factor=Math.exp(-clamp(dy*(e.ctrlKey?.009:.00175),-.7,.7));
+    if(e.target===liveCanvas)zoomBy(factor,e.clientX,e.clientY);
+    else zoomBy(factor);
+  },{passive:false});
+  window.addEventListener("keydown",e=>{
+    if(!opened||letter.hasAttribute("open")||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==="+"||e.key==="=")zoomBy(1.48);
+    else if(e.key==="-"||e.key==="_")zoomBy(1/1.48);
+    else if(e.key==="0"||e.key==="Escape")resetZoom();
+    else if(["ArrowLeft","ArrowRight","ArrowDown","ArrowUp"].includes(e.key)){
+      const dx=Number(e.key==="ArrowLeft")-Number(e.key==="ArrowRight");
+      const dy=Number(e.key==="ArrowUp")-Number(e.key==="ArrowDown");
+      if(goal.zoom>1&&!e.shiftKey)aim(goal.zoom,goal.x+dx*.39,goal.y+dy*.39);
+      else if(dx){manual-=dx*.125;hold=.83;invalidate()}
+      else return;
+    }else return;
+    e.preventDefault();
+  });
+  function pair(){
+    const [a,b]=points.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(8,Math.hypot(b.x-a.x,b.y-a.y))};
+  }
+  function startGesture(now,multi=false) {
+    pinch=null;drag=null;velocity=0;hold=.65;
+    if(points.size===2){
+      lastTap=null;
+      const mid=pair();
+      pinch={...goal,d:mid.d,cx:mid.x,cy:mid.y};
+    }else if(points.size===1){
+      const [p]=points.values();
+      drag={...p,last:now,startX:p.x,startY:p.y,moved:0,multi};
+    }
+    invalidate();
+  }
+  scene.addEventListener("pointerdown",e=>{
+    if(!opened||e.target!==liveCanvas||e.button!==0||points.size>=2)return;
+    if(!points.size){measure(); Object.assign(goal,{zoom:lens.zoom,x:lens.x,y:lens.y})}
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY,rotate:e.shiftKey});
+    liveCanvas.setPointerCapture(e.pointerId);
+    startGesture(e.timeStamp);
+  });
+  scene.addEventListener("pointermove",e=>{
+    const p=points.get(e.pointerId);
+    if(!p)return;
+    p.x=e.clientX;p.y=e.clientY;
+    if(pinch){
+      const m=pair();
+      const z=clamp(pinch.zoom*m.d/pinch.d,1,limit),k=z/pinch.zoom;
+      aim(z,pinch.x*k+(m.x-bounds.x-k*(pinch.cx-bounds.x))/bounds.unit,
+            pinch.y*k+(m.y-bounds.y-k*(pinch.cy-bounds.y))/bounds.unit,true);
+      return;
+    }
+    if(!drag)return;
+    const dx=p.x-drag.x,dy=p.y-drag.y;
+    drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.startX,p.y-drag.startY));
+    if(lens.zoom>1&&!drag.rotate){
+      aim(lens.zoom,lens.x+dx/bounds.unit,lens.y+dy/bounds.unit,true);
+    }else{
+      const da=dx*4.48/Math.min(810,bounds.unit*5.1)/lens.zoom;
+      const dt=Math.max(e.timeStamp-drag.last,8);
+      manual+=da;
+      velocity=clamp(da*1000/dt,-4.6,4.6)*.48+velocity*.52;
+    }
+    drag.x=p.x;drag.y=p.y;drag.last=e.timeStamp;
+    invalidate();
+  });
+  function release(e){
+    if(!points.delete(e.pointerId))return;
+    if(points.size){startGesture(e.timeStamp,true);return}
+    if(drag&&e.type==="pointerup"&&!drag.multi&&drag.moved<7){
+      const r=liveCanvas.getBoundingClientRect();
+      if(lastTap&&e.timeStamp-lastTap.at<335&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<34){
+        if(goal.zoom>1)resetZoom();else zoomBy(2.22,e.clientX,e.clientY);
+        lastTap=null;hit.time=-100;
+      }else{
+        lastTap={at:e.timeStamp,x:e.clientX,y:e.clientY};
+        if(!reduceMotion.matches){
+          hit.x=(e.clientX-r.left)/r.width*2-1;
+          hit.y=1-(e.clientY-r.top)/r.height*2;
+          hit.time=(performance.now()-begin)/1000;
+        }
+      }
+    }else lastTap=null;
+    if(!drag||drag.multi||drag.moved<7||e.timeStamp-drag.last>105||reduceMotion.matches||e.type!=="pointerup")velocity=0;
+    drag=null;pinch=null;hold=.54;
+    invalidate();
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])scene.addEventListener(event,release);
+  function cancelGesture(){
+    points.clear();drag=null;pinch=null;lastTap=null;velocity=0;
+  }
+  const reducedChange=()=>{
+    auto=!reduceMotion.matches;
+    detailAuto=false;rate=0;velocity=0;controls();invalidate();
+  };
+  reduceMotion.addEventListener?.("change",reducedChange);
+  function updateCamera(t,delta){
+    const k=reduceMotion.matches?1:1-Math.exp(-delta*17);
+    for(const key of ["zoom","x","y"]){
+      const dif=goal[key]-lens[key];
+      if(dif)dirty=true;
+      lens[key]+=Math.abs(dif)<.001?dif:dif*k;
+    }
+    if(dirty){controls();dirty=false}
+    const active=lens.spinning&&!points.size;
+    hold=Math.max(0,hold-delta);
+    const speed=(active&&hold<=0)?(lens.zoom>1?.132:.213):0;
+    rate+=(speed-rate)*(1-Math.exp(-delta*4.4));
+    if(!points.size){
+      if(Math.abs(velocity)>.001){
+        manual+=velocity*(1-Math.exp(-delta*3.56))/3.56;
+        velocity*=Math.exp(-delta*3.56);
+      }
+      theta+=rate*delta;
+      if(active&&!reduceMotion.matches&&prevTime<4.65){
+        const ease=s=>{const v=clamp((s-.66)/3.99,0,1);return v*v*(3-2*v)};
+        theta+=1.88*(ease(t)-ease(prevTime));
+      }
+    }
+    prevTime=t;
+    lens.moving=!!(active&&hold<=0);
+  }
   function frame(now){
     if(!opened||document.hidden)return;
     loop=requestAnimationFrame(frame);
     const elapsed=Math.max(0,(now-begin)/1000);
     const reduced=reduceMotion.matches;
     const t=reduced?8:elapsed;
-    if(litAt===null&&t>=4.7)litAt=now;
+    if(litAt===null&&t>=4.7){litAt=now;scene.classList.add("view-ready")}
     if(litAt!==null&&present.hidden&&now-litAt>=3000)present.hidden=false;
-    if(letter.hasAttribute("open")||(reduced&&still&&!drag))return;
-    if(!reduced && now-last<1000/62)return;
-    const delta=Math.min(.08,(now-last)/1000);
+    if(letter.hasAttribute("open")||(reduced&&still&&!drag&&!lens.spinning))return;
+    if(!reduced&&now-last<1000/72-1)return;
+    const delta=Math.min(.09,Math.max(0,(now-last)/1000));
     last=now;
-    if(!drag&&!reduced){manual+=velocity*delta;velocity*=Math.exp(-3.25*delta)}
-    const orbit=reduced?.25:.229*t+1.73*(1-Math.exp(-t*.77));
+    updateCamera(t,delta);
     hit.age=elapsed-hit.time;
-    renderer.render(t,orbit+manual,hit,now,manual);
+    renderer.render(t,theta+manual,hit,now,manual,lens);
     still=reduced;
-    if(!reduced)still=false;
   }
   function resize(){
-    if(renderer)renderer.resize();
+    const oldShift=bounds?reframe(goal.zoom):0;
+    measure();
+    if(goal.zoom>1&&Math.abs(oldShift-reframe(goal.zoom))>.002){
+      aim(goal.zoom,goal.x-oldShift+reframe(goal.zoom),goal.y,true);
+    }
+    if(renderer&&!letter.hasAttribute("open"))renderer.resize();
     still=false;
   }
   addEventListener("resize",resize);
   if(window.visualViewport)visualViewport.addEventListener("resize",resize);
-  scene.addEventListener("pointerdown",e=>{
-    if(e.target!==liveCanvas||!e.isPrimary||e.button!==0)return;
-    liveCanvas.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,last:e.timeStamp,y:e.clientY,moved:0};
-    velocity=0;
-  });
-  scene.addEventListener("pointermove",e=>{
-    if(!drag||e.pointerId!==drag.id)return;
-    const dx=e.clientX-drag.x;
-    const da=dx*5/Math.min(780,innerWidth);
-    const dt=Math.max(e.timeStamp-drag.last,8);
-    manual+=da;
-    drag.moved+=Math.abs(dx);
-    velocity=Math.max(-5,Math.min(5,da*1000/dt))*.65+velocity*.35;
-    drag.x=e.clientX;drag.last=e.timeStamp;
-    still=false;
-  });
-  function release(e){
-    if(!drag||e.pointerId!==drag.id)return;
-    if(e.type==="pointerup"&&drag.moved<7&&Math.abs(e.clientY-drag.y)<9&&!reduceMotion.matches){
-      const r=liveCanvas.getBoundingClientRect();
-      hit.x=(e.clientX-r.left)/r.width*2-1;
-      hit.y=1-(e.clientY-r.top)/r.height*2;
-      hit.time=(performance.now()-begin)/1000;
-    }
-    if(drag.moved<7||e.timeStamp-drag.last>110)velocity=0;
-    drag=null;
-    still=false;
-  }
-  for(const event of ["pointerup","pointercancel","lostpointercapture"])scene.addEventListener(event,release);
   present.addEventListener("click",()=>{
     if(!present.hasAttribute("data-ready"))document.getElementById("present-text").textContent="请刷新后再试";
   });
   openGift.addEventListener("click",()=>{
     if(openGift.disabled||opened)return;
     opened=true;
+    resetCamera();
+    if(renderer.reset)renderer.reset();
     if(renderer.play)renderer.play();
     manual=0;velocity=0;hit.time=-100;litAt=null;last=0;still=false;
     present.hidden=true;
@@ -266,6 +454,7 @@
   });
   replay.addEventListener("click",()=>{
     opened=false;
+    resetCamera();
     if(renderer.pause)renderer.pause();
     cancelAnimationFrame(loop);
     pauseMusic();
@@ -278,13 +467,14 @@
   });
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){
+      cancelGesture();
       pausedAt=performance.now();
       if(renderer&&renderer.pause)renderer.pause();
       cancelAnimationFrame(loop);
       pauseMusic();
     }else if(opened){
       const hiddenTime=performance.now()-pausedAt;
-      if(renderer.play)renderer.play();
+      if(renderer.play&&!letter.hasAttribute("open"))renderer.play();
       begin+=hiddenTime;
       if(litAt!==null)litAt+=hiddenTime;
       if(musicEnabled&&musicStarted)startMusic();
@@ -292,6 +482,17 @@
       loop=requestAnimationFrame(frame);
     }
   });
+  const modalObserver=new MutationObserver(()=>{
+    if(letter.hasAttribute("open")){
+      cancelGesture();
+      if(renderer.pause)renderer.pause();
+    }else if(opened){
+      if(renderer.play&&!document.hidden)renderer.play();
+      resize();last=performance.now();
+    }
+  });
+  modalObserver.observe(letter,{attributes:true,attributeFilter:["open"]});
   ready();
+  resetCamera();
 
 })();

@@ -7,7 +7,8 @@ window.WinterFallback = function (canvas, zone) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
-  plate.width=490; plate.height=700;
+  plate.width=616; plate.height=880;
+  const loopStart=6;
   const ink=plate.getContext("2d");
   const fadeX=ink.createLinearGradient(0,0,plate.width,0);
   const fadeY=ink.createLinearGradient(0,0,0,plate.height);
@@ -19,7 +20,8 @@ window.WinterFallback = function (canvas, zone) {
   }
   const snow=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
   let x=0,y=0,w=0,h=0,sky,active=false,time=0,lastManual=0,painted=-1,at=-1;
-  let pointer=null;
+  let pointer=null,camera={zoom:1,x:0,y:0},wantsMotion=!reduced.matches;
+  let usePoster=true,denied=false,caughtUp=false;
   function resize(){
     const b=canvas.getBoundingClientRect(), r=zone.getBoundingClientRect();
     if(!b.width||!b.height)return;
@@ -37,11 +39,14 @@ window.WinterFallback = function (canvas, zone) {
     if(!sky)return;
     const W=canvas.width,H=canvas.height;
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    const ready=video.readyState>=2&&!video.error;
-    const frame=ready?video:poster.naturalWidth?poster:null;
-    if(frame){
+    // If WebGL was lost while inspecting the tree, never replace a finished
+    // tree with the black first frame while the player waits for its seek.
+    const behind=time>4.68&&video.currentTime<4.51;
+    const ready=!usePoster&&!denied&&!behind&&video.readyState>=2&&!video.error&&!video.seeking;
+    const frame=ready?video:usePoster||denied||video.error||at<0||(behind&&at<4.51)?poster:null;
+    if(ready||(frame===poster&&poster.naturalWidth)||at>=0){
       const mark=ready?video.currentTime:-2;
-      if(at!==mark){
+      if(frame&&at!==mark&&(ready||poster.naturalWidth)){
         ink.globalCompositeOperation="copy";
         ink.drawImage(frame,0,0,plate.width,plate.height);
         ink.globalCompositeOperation="destination-in";
@@ -50,18 +55,22 @@ window.WinterFallback = function (canvas, zone) {
         }
         at=mark;
       }
-      const reveal=Math.max(0,Math.min(1,(time-.65)/3.86));
       ctx.save();
-      if(reveal<1){
-        const top=y+h*(1-reveal);
-        const fade=Math.min(.15,1-reveal,reveal)*h;
-        ctx.globalAlpha=Math.min(1,reveal*3);
-        ctx.beginPath();ctx.rect(x,top-fade,w,h);ctx.clip();
-        ctx.drawImage(plate,x,y,w,h);
-        const veil=ctx.createLinearGradient(0,top-fade,0,top+fade+.001);
-        veil.addColorStop(0,"#0a1519");veil.addColorStop(1,"rgba(10,21,25,0)");
-        ctx.fillStyle=veil;ctx.fillRect(x,top-fade,w,2*fade);
-      }else ctx.drawImage(plate,x,y,w,h);
+      const unit=h/7.34;
+      const mid=x+w*.5,axis=y+h*.5-.08*unit;
+      ctx.translate(mid+camera.x*unit,axis+camera.y*unit);
+      ctx.scale(camera.zoom,camera.zoom);
+      ctx.translate(-mid,-axis);
+      const cy=y+h*.059;
+      const halo=ctx.createRadialGradient(mid,cy,0,mid,cy,h*.18);
+      halo.addColorStop(0,"rgba(244,159,56,.45)");
+      halo.addColorStop(.54,"rgba(184,111,32,.09)");
+      halo.addColorStop(1,"rgba(158,94,27,0)");
+      ctx.fillStyle=halo;ctx.globalAlpha=Math.min(1,Math.max(0,(time-4)*2.4));
+      ctx.fillRect(mid-h*.18,cy-h*.18,h*.36,h*.36);
+      ctx.globalAlpha=1;
+      if(at===-2)ctx.globalAlpha=Math.max(0,Math.min(1,(time-.81)/1.2));
+      ctx.drawImage(plate,x,y,w,h);
       ctx.restore();
     }
     for(const [a,b,c,d] of snow){
@@ -84,33 +93,68 @@ window.WinterFallback = function (canvas, zone) {
   }
   function play(){
     active=true;
-    if(reduced.matches||video.error)return;
-    if(!video.src)video.src="winter-loop.mp4";
+    if(!wantsMotion||video.error)return;
+    if(!video.src)video.src="winter-loop.mp4?v=pine1";
     const starting=video.play();
-    if(starting)starting.catch(()=>{if(!video.readyState)note.hidden=true});
+    if(starting)starting.then(()=>{denied=false}).catch(e=>{
+      if(e.name!=="AbortError"){denied=true;note.hidden=true;draw()}
+    });
   }
   function pause(){active=false;video.pause()}
-  function render(t,angle,hit,now,manual){
+  function reset(){
+    time=lastManual=0;at=painted=-1;usePoster=true;caughtUp=false;
+    wantsMotion=!reduced.matches;
+    if(video.readyState>=1&&!video.error){
+      video.currentTime=reduced.matches?8:0;
+      usePoster=reduced.matches;
+    }
+  }
+  function render(t,angle,hit,now,manual,lens){
+    camera=lens||camera;
+    const shouldPlay=camera.moving||(!reduced.matches&&t<4.7);
+    if(wantsMotion!==shouldPlay){
+      wantsMotion=shouldPlay;
+      if(wantsMotion&&active)play();
+      else video.pause();
+    }
+    if(active&&wantsMotion&&video.readyState>=2)usePoster=false;
+    video.playbackRate=camera.zoom>1.01?.52:t>=loopStart?.82:1;
+    if(!caughtUp&&!usePoster&&t>4.68&&video.currentTime<4.51&&!video.seeking&&video.readyState>=2){
+      caughtUp=true;
+      video.currentTime=loopStart;
+    }
     time=t;pointer=hit;
     const delta=manual-lastManual;
-    if(Math.abs(delta)>.003 && Number.isFinite(video.duration) && video.duration>0){
-      const length=video.duration;
-      video.currentTime=((video.currentTime+delta*length/(2*Math.PI))%length+length)%length;
+    if(Math.abs(delta)>.003 && Number.isFinite(video.duration) && video.duration>loopStart&&t>=4.7){
+      const length=video.duration-loopStart;
+      const start=Math.max(0,video.currentTime-loopStart);
+      video.currentTime=loopStart+((start+delta*length/(2*Math.PI))%length+length)%length;
       lastManual=manual;
-    }else if(now-painted<33 && painted>=0 && !reduced.matches)return;
+    }else if(now-painted<30 && painted>=0 && !reduced.matches&&lens.zoom===1)return;
     painted=now;draw();
   }
   resize();
   poster.onload=draw;
-  poster.src="fir.webp";
-  video.muted=video.defaultMuted=video.loop=video.playsInline=true;
+  poster.src="fir.webp?v=pine1";
+  video.muted=video.defaultMuted=video.playsInline=true;
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");
-  video.preload="none";
+  video.preload="auto";
   note.hidden=true;
-  video.addEventListener("loadeddata",()=>{note.hidden=false;draw()});
+  video.addEventListener("loadeddata",()=>{
+    note.hidden=false;
+    if(active&&wantsMotion){
+      if(time>1.4)video.currentTime=time>=4.7?8:time;
+      usePoster=false;
+    }
+    draw();
+  });
+  video.addEventListener("ended",()=>{
+    video.currentTime=loopStart;
+    if(wantsMotion&&active)play();
+  });
   video.addEventListener("seeked",()=>{if(video.paused)draw()});
   video.addEventListener("error",()=>{note.hidden=true;draw()});
-  reduced.addEventListener?.("change",()=>{if(reduced.matches)video.pause();else if(active)play()});
-  return {resize,play,pause,render};
+  if(!reduced.matches)video.src="winter-loop.mp4?v=pine1";
+  return {resize,play,pause,render,reset};
 };

@@ -60,3 +60,62 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
   #present{min-height:42px;font-size:.96rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}.drag-note{display:none}}
+/* Keep the glass controls outside the gift target, even on narrow phones. */
+.scene {
+  --tool:42px;
+  --gutter:max(14px,env(safe-area-inset-right));
+  --tool-bottom:calc(var(--bottom) + clamp(1px,1.4svh,19px) + 6px)
+}
+.view-tools {pointer-events:none;opacity:0;visibility:hidden;transition:opacity .48s}
+.view-ready .view-tools,.closeup .view-tools {visibility:visible;opacity:1}
+.view-tools button,.closeup .switch {
+  position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;
+  border-radius:40px;width:var(--tool);height:var(--tool);padding:0;
+  color:#f8dda6;background:rgba(3,19,21,.68);border:1px solid #eec78066;
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);pointer-events:auto;
+  box-shadow:0 2px 12px #0003;transition:background .23s,opacity .23s
+}
+.view-tools svg {height:22px;width:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
+#zoom-in,#zoom-out{right:var(--gutter);bottom:var(--tool-bottom)}
+#zoom-out{bottom:calc(var(--tool-bottom) + var(--tool) + 9px)}
+#spin{left:max(14px,env(safe-area-inset-left));bottom:var(--tool-bottom)}
+#spin[aria-pressed=true] .play-mark,#spin[aria-pressed=false] .pause-mark{display:none}
+.view-tools button:hover{background:#2b3429dd}
+.view-tools button:active{background:#4b3923}
+.view-tools button[aria-disabled=true]{opacity:.49;cursor:default}
+#zoom-reset {
+  left:50%;transform:translateX(-50%);top:var(--top);width:auto;padding:0 16px 0 12px;
+  font:500 14px/1.1 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.08em;gap:7px
+}
+#zoom-reset svg{height:18px;width:18px}
+#zoom-value{min-width:3.05em;border-right:1px solid #f8dda64a;font:400 16px/1 Georgia,serif;letter-spacing:.02em;padding-right:6px}
+.scene:not(.closeup) #zoom-out,.scene:not(.closeup) #zoom-reset{display:none}
+.scene .dedication{filter:opacity(calc(1 - var(--detail,0)))}
+.scene.closeup .drag-note{visibility:hidden}
+.scene.closeup #zoom-reset,.scene.closeup #zoom-out {opacity:var(--detail,0)}
+.scene.closeup .present-slot{filter:drop-shadow(0 1px 9px #170900cc)}
+.scene::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#01090763,transparent 13%,transparent 82%,#01090777);z-index:0;opacity:var(--detail,0)
+}
+.present-slot{z-index:1}
+@media(max-height:680px){
+  .scene {--tool:38px;--tool-bottom:calc(var(--bottom) + 4px)}
+}
+@media(max-width:355px) {
+  .scene{--tool:38px;--gutter:9px}
+  #spin{left:9px}
+  #present{padding-inline:15px;gap:7px;letter-spacing:.04em;font-size:.95rem}
+  .drag-note{font-size:13px;letter-spacing:.07em}
+  #zoom-reset{padding-inline:10px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .closeup .present-slot {top:auto;bottom:var(--bottom);left:0;right:0}
+  .scene {--gutter:max(12px,env(safe-area-inset-right))}
+  #zoom-value {font-size:15px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:610px){
+  #zoom-reset {left:calc(max(14px,env(safe-area-inset-left)) + 48px);transform:none}
+  .closeup .present-slot {left:auto;right:calc(var(--gutter) + 56px)}
+}
+@media(prefers-reduced-motion:reduce){.view-tools,.view-tools button{transition:none}}

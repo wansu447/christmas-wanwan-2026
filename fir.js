@@ -29,7 +29,7 @@
     function sprout(x,y,X,Y,width,tint,ice,thin){
       const dx=X-x,dy=Y-y,L=Math.hypot(dx,dy),bx=-dy/L,by=dx/L;
       stroke(x,y,X,Y,thin?3:6,"#345043");
-      const n=Math.floor(L*(thin?.80:1));
+      const n=Math.floor(L*(thin?.52:.75));
       for(let i=0;i<n;i++){
         const t=i/n;
         const sx=x+dx*t,sy=y+dy*t;
@@ -40,10 +40,10 @@
         const ex=sx+bx*spread+dx/L*ahead,ey=sy+by*spread+dy/L*ahead;
         const light=(.39+.74*rng())*tint*(.8+.29*t);
         const frosted=ice*(.5+.6*rng())*(.6+t);
-        const v=light*120;
-        const color="rgb("+(v*.42+frosted*175)+","+(v*1.02+frosted*155)+","+(v*.81+frosted*193)+")";
-        stroke(sx,sy,ex,ey,2.1+rng()*2.6,color);
-        if(rng()<.39+ice*.8) stroke((sx+ex)*.5,(sy+ey)*.5,ex,ey,1.1+rng()*1.9,
+        const v=light*142;
+        const color="rgb("+(v*.36+frosted*160)+","+(v*1.02+frosted*155)+","+(v*.69+frosted*174)+")";
+        stroke(sx,sy,ex,ey,1.6+rng()*2.05,color);
+        if(rng()<.38+ice*.8) stroke((sx+ex)*.5,(sy+ey)*.5,ex,ey,.9+rng()*1.26,
           "rgba(220,241,218,"+(.13+.22*rng()+ice*.4)+")");
       }
     }
@@ -72,11 +72,19 @@
     const lamps=[[1,.62,.23],[1,.86,.55],[1,.49,.125],[1,.78,.38],[.96,.95,.83]];
     const pick=arr=>arr[Math.floor(rng()*arr.length)];
     let vs=[],is=[],pts=[],total=0;
+    // All vertices of a bough or an ornament share its pivot and its onset.
+    // The object opens as a whole, including hooks, ribbons and contact shadows.
+    const stride=18;
+    let pivot=[0,0,0],kind=0,birth=0,phase=0;
+    function group(id,origin,height,angle){
+      kind=id;pivot=origin;birth=height;phase=angle;
+    }
     const flush=(shadow=false)=>{if(is.length)mesh(new Float32Array(vs),new Uint16Array(is),shadow);vs=[];is=[]};
-    const room=()=>{if(vs.length>12*63000)flush()};
-    const put=(p,n,c,u,v,k)=>{vs.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,v,k)};
+    const room=()=>{if(vs.length>stride*63000)flush()};
+    const put=(p,n,c,u,v,k)=>{vs.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,v,k,
+      pivot[0],pivot[1],pivot[2],kind,birth,phase)};
     function quad(a,b,c,d,n,color,type){
-      const i=vs.length/12;
+      const i=vs.length/stride;
       put(a,n,color,0,0,type);put(b,n,color,1,0,type);put(c,n,color,1,1,type);put(d,n,color,0,1,type);
       is.push(i,i+1,i+2,i,i+2,i+3);
     }
@@ -89,7 +97,7 @@
     }
     function ellipsoid(p,s,color,mat=4,slices=18,stacks=12){
       room();
-      const start=vs.length/12;
+      const start=vs.length/stride;
       for(let j=0;j<=stacks;j++){
         const b=j/stacks*PI, r=sin(b),y=cos(b);
         for(let i=0;i<=slices;i++){
@@ -106,7 +114,7 @@
     function rod(a,b,ra,rb,color,mat=2,sides=6){
       room();
       const dir=norm(sub(b,a)),bx=norm(cross(dir,abs(dir[1])>.93?[1,0,0]:up)),bz=cross(dir,bx);
-      const start=vs.length/12;
+      const start=vs.length/stride;
       for(let i=0;i<=sides;i++){
         const ang=i/sides*TAU, normal=add(scale(bx,cos(ang)),scale(bz,sin(ang)));
         put(add(a,scale(normal,ra)),normal,color,i/sides,0,mat);
@@ -115,10 +123,10 @@
       }
     }
     // The trunk, curved bough spines and sprays all share the same rotation.
-    rod([0,.025,0],[0,5.72,0],.21,.022,[.21,.105,.056],2,12);
+    rod([0,.025,0],[0,5.72,0],.13,.022,[.19,.095,.045],2,12);
     function twig(start,dir,side,tile,tint){
       room();
-      const base=vs.length/12;
+      const base=vs.length/stride;
       const n=norm(cross(side,dir)),width=scale(side,.5);
       for(let j=0;j<=2;j++){
         const f=j/2;
@@ -129,6 +137,26 @@
           put(p,n,[light*.94,light,light*.98],(.008+i*.984+tile%2)*.5,(.992-.984*f+Math.floor(tile/2))*.5,1);
         }
         if(j){const k=base+j*2;is.push(k-2,k-1,k,k,k-1,k+1)}
+      }
+    }
+    // A separate seed keeps the silhouette and ornament placements identical
+    // when more detail is enabled on the ends of branches.
+    const detail=randomSource(744391);
+    function tips(p,dir,bx,by,tint){
+      room();
+      const d=norm(dir),wide=norm(bx),high=norm(by);
+      for(let j=0;j<13;j++){
+        const u=.57+.39*detail(),a=2.4*j+.38*detail();
+        const spread=add(scale(wide,cos(a)),scale(high,sin(a)));
+        const base=add(add(p,scale(dir,u)),[0,-.045*sin(PI*u),0]);
+        const reach=(.051+.078*detail())*(1.35-.56*u);
+        const tip=add(base,add(scale(d,reach*.89),scale(spread,reach*.76)));
+        const side=scale(norm(cross(spread,d)),.003+.002*detail());
+        const k=vs.length/stride;
+        put(add(base,side),spread,[.28,.41,.4],0,0,11);
+        put(sub(base,side),spread,[.28,.41,.4],1,0,11);
+        put(tip,spread,[tint*.92,tint*1.06,tint],.5,1,11);
+        is.push(k,k+1,k+2);
       }
     }
     let sprays=0;
@@ -142,6 +170,7 @@
         const tile=chance(.08+frost*.22)?3:chance(.37)?2:chance(.5)?1:0;
         twig(p,dir,side,tile,tint*(1-.11*j));
       }
+      if(level>0&&tint>.92&&detail()<.68)tips(p,dir,bx,by,tint);
       sprays++;
       for(let j=0;j<(level===0?2:4);j++){
         const t=rnd(.36,1),pos=add(add(p,scale(dir,t)),scale(bx,rnd(-.23,.23)));
@@ -159,6 +188,7 @@
         const droop=(.08+.42*(1-f))*rnd(.76,1.32);
         const lengthScale=.155+.85*pow(1-f,.66), m=4+Math.round(3*(1-f));
         const spine=t=>radial(a+.055*sin(t*PI+i),len*t,h+droop*(1-t) + lengthScale*(.17*sin(PI*t*1.29)+.106*t*t*t));
+        group(1,spine(0),h+.23*sin(a*2.1+h*4.8)+.09*cos(a*9),a);
         rod(spine(0),spine(.63),.045*lengthScale,.027*lengthScale,[.19,.11,.046]);
         rod(spine(.63),spine(.94),.027*lengthScale,.009,[.17,.12,.05]);
         for(let b=0;b<m;b++){
@@ -178,6 +208,7 @@
     }
     for(let i=0;i<22;i++){
       const f=i/22;
+      group(1,[0,5.18+.37*f,0],5.18+.4*f,2.4*i);
       spray([0,5.18+.37*f,0],2.4*i,.25*(1-f)+.025,.23-.06*f,1.08);
     }
     flush();
@@ -192,12 +223,22 @@
       if(chance(.23)) dot(p,s*rnd(2.3,5.5),c,5,.97,phase);
     }
     // Gently sagging, double strings of faceted little beads.
+    group(5,[0,0,0],0,0);
     for(let j=0;j<2;j++){
+      let previous;
       for(let i=0;i<1120;i++){
         const f=i/1119, a=f*TAU*4.35-.38;
         const h=.7+4.85*f, v=Math.abs(sin(a*3));
         const y=h-(.154+j*.085)*v*(1-f*.68)-j*.023;
         const p=radial(a,profile(y)+.032+.034*v,y);
+        if(level>0&&i%3===0){
+          if(previous)rod(previous,p,.0038,.0038,[.64,.38,.107],3,4);
+          previous=p;
+          if(i%12===0){
+            const r=.018*(1.-.34*f);
+            ellipsoid(p,[r,r,r],j?pearl:gold,4,7,5);
+          }
+        }
         dot(p,(i%4===0?.038:.019)*(1-.37*f),j?pearl:gold,11,.74);
         if(i%28===1) dot(p,.127,gold,5,.67);
       }
@@ -207,7 +248,7 @@
       const a=i*2.39996+rnd(-.19,.19);
       const y=.72+4.73*pow((i+.5)/201,1.47);
       const size=rnd(.079,.143)*(1-.39*(y/5.65));
-      const p=radial(a,profile(y)*.983+size*.37+rnd(-.055,.026),y);
+      const p=radial(a,profile(y)*.992+size*.48+rnd(-.029,.036),y);
       if(positions.some(o=>Math.hypot(...sub(o.p,p))<1.64*(o.size+size)+.105))continue;
       positions.push({p,size,a});
     }
@@ -216,15 +257,47 @@
       const elongated=i%8===1,sy=s*(elongated?1.52:1);
       const cap=add(p,[0,sy,0]);
       const top=add(cap,[0,.115+s*.36,0]);
-      rod(cap,top,.004,.004,gold,3,4);
+      group(2,top,p[1]+.06+.115*sin(a*2.3),a);
+      rod(add(cap,[0,.044,0]),top,.003,.003,gold,3,5);
       // A short hooked twig connects each thread to the nearest bough.
-      const anchor=add(top,radial(a,-.29,.087));
-      rod(anchor,top,.013,.007,[.17,.134,.058],2,5);
+      const anchor=add(top,radial(a,-.36,.087));
+      group(1,[0,top[1]+.09,0],p[1],a);
+      rod(anchor,top,.008,.004,[.095,.19,.088],2,5);
       const lateral=radial(a+PI/2,.18);
-      twig(anchor,radial(a,.34,-.084),lateral,i%3,.93);
-      twig(anchor,radial(a,.31,-.068),[0,.147,0],i%2,.94);
-      rod(add(cap,[0,-s*.081,0]),add(cap,[0,.026,0]),s*.23,s*.18,gold,3,9);
-      ellipsoid(p,[s,sy,s],color,i%5===3?7:i%6===2?6:4,level===0?12:18,level===0?8:12);
+      twig(anchor,radial(a,.43,-.084),lateral,i%3,.93);
+      twig(anchor,radial(a,.425,-.068),[0,.147,0],i%2,.94);
+      if(level>0){
+        for(const side of [-1,1]){
+          twig(add(anchor,radial(a,.17,.011)),radial(a+side*.61,.253,.01),lateral,(i+1)%3,.99);
+        }
+      }
+      // A fan of narrow needles masks the straight attachment pin, including
+      // its underside when viewed almost end-on at maximum magnification.
+      room();
+      const sprig=sub(top,anchor),along=norm(sprig),sideway=norm(lateral);
+      for(let j=0;j<(level>0?46:21);j++){
+        const f=.18+.77*detail(),theta=j*2.39996;
+        const v=add(scale(sideway,sin(theta)),scale(up,cos(theta)));
+        const tip=add(lerp(anchor,top,f),add(scale(v,.024+.046*detail()),scale(along,.025+.073*detail())));
+        const root=lerp(anchor,top,f),side=scale(norm(cross(v,along)),.0037+.0016*detail());
+        const k=vs.length/stride;
+        put(sub(root,side),v,[.32,.44,.39],0,0,11);
+        put(add(root,side),v,[.32,.44,.39],1,0,11);
+        put(tip,v,[.8,1.,.9],.5,1,11);
+        is.push(k,k+1,k+2);
+      }
+      group(2,top,p[1]+.06+.115*sin(a*2.3),a);
+      rod(add(cap,[0,-s*.075,0]),add(cap,[0,.026,0]),s*.24,s*.19,gold,3,12);
+      if(level>0){
+        rod(add(cap,[0,.018,0]),add(cap,[0,.026,0]),s*.21,s*.215,pearl,3,12);
+        let tail;
+        for(let j=0;j<=9;j++){
+          const t=j*TAU/9,q=add(cap,radial(a+PI*.5,.013*sin(t),.037+.013*cos(t)));
+          if(j)rod(tail,q,.0029,.0029,gold,3,4);
+          tail=q;
+        }
+      }else rod(cap,add(cap,[0,.046,0]),.004,.004,gold,3,4);
+      ellipsoid(p,[s,sy,s],color,i%5===3?7:i%6===2?6:4,level===0?16:24,level===0?10:16);
       if(elongated)ellipsoid(add(p,[0,-sy,0]),[s*.25,.045,s*.25],gold,3,7,5);
       if(i%3===1)dot(add(p,radial(a-.25,s*.89,s*.52)),.18,pearl,5,.88);
     };
@@ -237,7 +310,8 @@
       const center=radial(angle,dist,.002);
       const A=radial(spin+PI/2,1),B=radial(spin,1);
       const at=(x,y,z)=>add(center,add(add(scale(A,x),scale(B,z)),[0,y,0]));
-      contacts.push([at(-w,0,-d),at(w,0,-d),at(w,0,d),at(-w,0,d)]);
+      group(3,center,.19*sin(angle*3.7),angle);
+      contacts.push({center,angle,corners:[at(-w,0,-d),at(w,0,-d),at(w,0,d),at(-w,0,d)]});
       function block(x,y,z,sx,sy,sz,c,k){
         room();
         let q=[];
@@ -270,9 +344,10 @@
     }
     // A faceted gold topper with bevelled edges and shallow pyramids on both faces.
     const starY=6.04;
+    group(4,[0,starY,0],starY,0);
     rod([0,5.48,0],[0,6.002,0],.026,.012,gold,3,10);
     const face=(a,b,c,col)=>{
-      const normal=norm(cross(sub(b,a),sub(c,a))), start=vs.length/12;
+      const normal=norm(cross(sub(b,a),sub(c,a))), start=vs.length/stride;
       for(const p of [a,b,c])put(p,normal,col,0,0,8);
       is.push(start,start+1,start+2);
     };
@@ -285,8 +360,23 @@
       face([0,starY,.152*sign],a,b,i%2?[1,.72,.22]:[1,.91,.52]);
       face(a,b,p,pearl);face(p,b,q,pearl);
     }
+    // A gold bezel with a small faceted garnet recalls the clasp on the cover.
+    for(let i=0;i<10;i++){
+      const crown=(index,r,z)=>[r*sin(index*TAU/10),starY+r*cos(index*TAU/10),z];
+      const a=crown(i,.082,.15),b=crown(i+1,.082,.15);
+      const c=crown(i,.062,.178),d=crown(i+1,.062,.178);
+      face(a,b,c,gold);face(c,d,b,pearl);
+      const center=[0,starY,.211];
+      const id=vs.length/stride;
+      const n=norm(cross(sub(center,c),sub(d,c)));
+      for(const p of [c,d,center])put(p,n,i%2?cranberry:red,0,0,12);
+      is.push(id,id+1,id+2);
+    }
     flush();
-    for (const corners of contacts)quad(...corners,up,[.02,.01,.007],10);
+    for (const {center,angle,corners} of contacts){
+      group(3,center,.19*sin(angle*3.7),angle);
+      quad(...corners,up,[.02,.01,.007],10);
+    }
     flush(true);send("tree");
 
     // A continuous spiral of fine sparks, loosely trailing its moving leading edge.
@@ -314,9 +404,18 @@
     send("floor");
     for(let i=0;i<[2000,4200,7200][level];i++){
       const a=rng()*TAU;
-      dot(radial(a,rnd(2.1,7.5),rnd(-.2,7.6)),rnd(.005,.038),chance(.62)?pick(lamps):[.61,.80,1],0,rnd(.15,.78));
+      dot(radial(a,rnd(2.1,7.5),rnd(-.2,7.6)),rnd(.005,.038),chance(.62)?pick(lamps):[.61,.80,1],16,rnd(.15,.78));
     }
     for(let i=0;i<4;i++)dot([0,0,0],.01,pearl,12,i/4);
+    // Distinct paths for the moving tip, the last shower from the star and
+    // the narrow line of bright motes running the length of the light trail.
+    for(let i=0;i<[1050,1980,2620][level];i++){
+      dot([rng(),rng(),rng()],rnd(.008,.046),pick(lamps),17,rnd(.42,1.02));
+    }
+    for(let i=0;i<[550,1120,2030][level];i++){
+      dot([rng(),rng(),rng()],i%23===0?.14:rnd(.008,.043),pick(lamps),18,rnd(.43,1.22));
+    }
+    for(let i=0;i<840;i++)dot([i/840,rng(),rng()],i%21?.026:.121,pick(lamps),19,.72);
     send("air");
     for(let i=0;i<[560,880,1250][level];i++){
       const far=rng(), s=rnd(.012,.054)*(1+far*far);

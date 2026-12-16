@@ -7,6 +7,7 @@ precision highp float;
 uniform vec4 clock;   // seconds, height of reveal, orbit, star light
 uniform vec4 frame;   // device width, height, pixels / unit, optical centre Y
 uniform vec4 touch;   // optical centre X, last tap X / Y in clip space, age
+uniform float zoom;
 const float TAU=6.28318530718;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec4 project(vec3 p){
@@ -15,6 +16,15 @@ vec4 project(vec3 p){
   float scale=15./max(4.,15.-p.z);
   vec2 pos=vec2(touch.x,frame.w)+vec2(p.x,-p.y)*scale*frame.z;
   return vec4((pos/frame.xy*2.-1.)*vec2(1.,-1.),-p.z*.068,1.);
+}
+float bell(float t){return exp(-t*t);}
+// Spiral coordinate shared by the trail, travelling lights and leading sparks.
+vec3 garland(float u){
+  float t=clock.x;
+  float w=sin(3.6*TAU*u-1.35*t);
+  float angle=TAU*(3.86*u+.005*w)+clock.z+1.13+.088*sin(t*.45);
+  float radius=.062+2.34*pow(max(0.,1.-u),.94)+.116*pow(max(0.,1.-u),3.)+.025*cos(u*17.+.7*t);
+  return vec3(sin(angle)*radius,.28+5.63*u,cos(angle)*radius);
 }
 `;
 const backgroundVert=`
@@ -38,7 +48,7 @@ void main(){
   float crown=clock.w;
   float h=exp(-length(q-vec2(0.,3.19))*.86);
   color+=vec3(.16,.08,.014)*h*crown;
-  float growth=smoothstep(-1.,2.,clock.y);
+  float growth=smoothstep(-1.06,.84,clock.y);
   color+=vec3(.125,.057,.013)*exp(-.57*length(vec2(x,y+1.17)))*growth;
   // Reflected fairy lights on a dark sweep with a feathered contact shadow.
   float floorD=length(vec2(x,(y+2.92)*5.4));
@@ -51,31 +61,73 @@ void main(){
   color*=mix(1.,shadow,growth);
   // The first point of light expands into the crown.
   float z=length(q);
-  float flare=exp(-z*2.3)*exp(-pow(abs(t-.5)*2.2,2.));
+  float flare=exp(-z*2.3)*bell((t-.91)*5.7);
   color+=flare*vec3(1.,.7,.29);
+  float rise=clamp(clock.y+1.,.17,6.02);
+  float warmth=bell((y+3.-rise)*1.42)*bell(x*.82)*(1.-smoothstep(3.88,4.52,t));
+  color+=vec3(.22,.123,.022)*warmth;
+  color+=vec3(.07,.042,.013)*bell((y+2.74)*3.)*bell(x*.55)*(.75+.25*sin(t*.8))*growth;
   vec2 star=q-vec2(0.,3.165);
   float r=length(star);
   float ray=pow(max(0.,.5+.5*cos(14.*atan(star.y,star.x)+.32*t)),10.);
-  color+=vec3(.7,.36,.052)*crown*(.84+.10*sin(2.75*t))*(exp(-r*3.55)+.105*ray*exp(-r*1.7));
+  color+=vec3(.7,.36,.052)*crown*(.74+.10*sin(2.75*t)+.88*bell((t-4.39)*6.))*(exp(-r*3.55)+.105*ray*exp(-r*1.7));
   color+=(hash(gl_FragCoord.xy)-.5)*.008;
   gl_FragColor=vec4(color,1.);
 }
 `;
 const solidVert=common+`
 attribute vec3 point,normal,paint,info;
+attribute vec3 pivot,arrival;
 varying vec3 vNormal,vPaint,vWorld,vInfo;
 varying float vBright;
 void main(){
   vec3 p=point,n=normal;
   float a=clock.z;
-  if (info.z>7.5&&info.z<8.5) a=.33*sin(a*2.2)+.16*sin(clock.x*.68);
+  float kind=arrival.x, wave=clock.y-arrival.y, phase=arrival.z;
+  float born=1.;
+  if(kind==0.){
+    // The stem follows the highest open whorl.
+    born=smoothstep(.24,.74,clock.y);
+    p.xz*=born;
+    p.y=min(p.y,max(.0,clock.y+1.04));
+  }else if(kind==1.){
+    born=smoothstep(-1.22,.23,wave);
+    vec3 arm=p-pivot;
+    float lift=sin(born*3.14159);
+    arm.xz=turn((1.-born)*.84)*arm.xz;
+    arm.y+=lift*(.09+.31*length(arm.xz));
+    p=pivot+arm*(born+.047*lift*born);
+    p.y*=.16+.84*smoothstep(-.52,.94,clock.y);
+  }else if(kind==2.){
+    // The thread stays attached while the ornament drops into place.
+    born=smoothstep(-.16,.58,wave);
+    vec3 local=point-pivot;
+    float sway=sin(6.9*max(0.,wave))*.41*exp(-max(0.,wave)*1.72)
+              +.024*sin(1.61*clock.x+phase*2.);
+    local.xy=turn(sway)*local.xy;
+    n.xy=turn(sway)*n.xy;
+    p=pivot+local*(born+.073*sin(3.14159*born)*born);
+  }else if(kind==3.){
+    born=smoothstep(-.01,.94,wave);
+    vec3 box=(point-pivot)*born;
+    float arc=sin(born*3.14159),twist=.38*(1.-born);
+    box.xz=turn(twist)*box.xz;n.xz=turn(twist)*n.xz;
+    box.y+=info.z>9.5?0.:.118*arc;
+    p=pivot*(.81+born*.19)+box;
+  }else if(kind==4.){
+    born=smoothstep(3.81,4.38,clock.x);
+    float pop=.094*sin(3.14159*clamp((clock.x-4.15)/.47,0.,1.));
+    p=pivot+(p-pivot)*(born+pop);
+    a=.33*sin(a*2.2)+.12*sin(clock.x*.68)+(1.-born)*2.8;
+  }else if(kind==5.){
+    born=smoothstep(-.12,.46,clock.y-point.y);
+    p.xz*=.86+.14*born;
+  }
   p.xz=turn(a)*p.xz;
   n.xz=turn(a)*n.xz;
   vNormal=n;vPaint=paint;vInfo=info;
   vWorld=p;
-  float born=smoothstep(-.25,.48,clock.y-point.y);
   vBright=born;
-  if(info.z<1.5)p.xz*=.83+.17*born;
   gl_Position=project(p);
 }
 `;
@@ -89,31 +141,40 @@ vec3 lamp(vec3 r,vec3 d,vec3 color,float power){
 }
 void main(){
   float m=vInfo.z;
-  if(vWorld.y>clock.y+.17 || vBright<.018)discard;
+  if(vBright<.008)discard;
   vec3 n=normalize(vNormal);
   vec3 p=vWorld;
   vec3 v=normalize(vec3(0.,4.68,14.906)-p);
   vec3 base=vPaint;
   vec3 lit;
   vec3 key=normalize(vec3(-.64,.84,.46));
-  float glow=0.;
-  if(m>9.5){
+  float coverage=1.;
+  if(m>9.5&&m<10.5){
     vec2 q=abs(vInfo.xy*2.-1.);
     float d=length(max(q-vec2(.36),vec2(0.)));
     gl_FragColor=vec4(.024,.013,.005,(1.-smoothstep(.0,.6,d))*.91*vBright);
     return;
-  }else if(m<1.5){
-    vec4 tex=texture2D(needles,vInfo.xy);
-    if(tex.a<.34)discard;
+  }else if(m>11.5){
+    vec3 r=reflect(-v,n);
+    float jewel=.5+.5*cos(5.6*r.x+4.1*r.y+clock.x*.76);
+    lit=vec3(.26,.006,.028)+base*(.14+.66*jewel);
+    lit+=vec3(1.,.75,.52)*pow(max(0.,dot(r,normalize(vec3(-.43,.72,.5)))),24.);
+  }else if(m<1.5||m>10.5){
+    vec4 tex=m>10.5?vec4(.23,.57,.39,1.):texture2D(needles,vInfo.xy);
+    if(tex.a<.28)discard;
+    coverage=smoothstep(.21,.72,tex.a);
     vec3 radial=normalize(vec3(p.x,.37,p.z));
     vec3 light=vec3(.34,.45,.50)+vec3(.32,.38,.39)*max(0.,dot(radial,key));
     light+=vec3(.19,.31,.36)*pow(1.-clamp(radial.z,0.,1.),2.);
     float axial=atan(p.z,p.x)+clock.z;
-    float lightPool=pow(.5+.5*cos(axial*5.+sin(5.4*p.y)*2.+1.2)*sin(p.y*13.+1.9),3.);
+    float lightPool=pow(max(0.,.5+.5*cos(axial*5.+sin(5.4*p.y)*2.+1.2)*sin(p.y*13.+1.9)),3.);
     float occlusion=clamp(.38+.68*length(p.xz)/max(.12,2.23-.37*p.y),.43,1.1);
-    light+=vec3(.75,.38,.12)*lightPool;
+    float chased=.5+.5*sin(axial*2.+6.1*p.y-clock.x*1.76);
+    light+=vec3(.81,.46,.15)*lightPool*(.76+.61*chased);
+    light+=vec3(.16,.21,.23)*smoothstep(.15,.91,tex.g)*abs(n.z);
     lit=tex.rgb*base*light*occlusion*(.88+.21*abs(n.y));
-    lit+=vec3(.12,.054,.006)*lightPool*base.r;
+    lit+=vec3(.133,.072,.012)*lightPool*base.r;
+    if(m>10.5)lit+=vec3(.12,.17,.115)*pow(vInfo.y,3.);
   }else{
     if(m>4.5&&m<5.5&&dot(n,v)<0.)n=-n;
     if(m>7.5&&m<8.5&&dot(n,v)<0.)n=-n;
@@ -122,32 +183,44 @@ void main(){
     float side=max(0.,dot(n,normalize(vec3(.9,.4,-.6))));
     vec3 r=reflect(-v,n);
     if(m>7.5&&m<8.5){
-      float facet=.32+.49*lambert+.22*sin(clock.x*1.75+n.x*6.+n.y*5.);
-      lit=vec3(1.,.32,.015)*.46+base*facet+vec3(1.,.75,.29)*(.11+.17*rim);
-      lit+=vec3(1.,.94,.71)*pow(max(0.,dot(r,normalize(vec3(-.5,.8,.3)))),12.);
+      float facet=.18+.58*lambert+.17*sin(clock.x*1.75+n.x*6.+n.y*5.);
+      lit=vec3(1.,.32,.015)*.36+base*facet+vec3(1.,.75,.29)*(.08+.27*rim);
+      lit+=vec3(1.,.94,.71)*pow(max(0.,dot(r,normalize(vec3(-.5,.8,.3)))),16.);
+      lit+=vec3(.5,.34,.13)*pow(.5+.5*sin(r.x*13.+r.y*3.+clock.x*1.3),5.);
       lit*=.55+.5*clock.w;
     }else if(m<2.5||m>8.5){
         float light=.37+.44*lambert+.16*sky+.19*side;
       lit=base*light+vec3(1.,.64,.23)*rim*.12;
       if(m>8.5){
-        vec2 g=fract(vInfo.xy*6.);
+        vec2 g=fract(vInfo.xy*5.);
         vec2 f=abs(g-.5);
-        float diamonds=1.-smoothstep(.018,.038,f.x*f.y*6.+(f.x+f.y)*.064);
+        float diamonds=1.-smoothstep(.023,.044,f.x*f.y*6.+(f.x+f.y)*.132);
         float trim=1.-step(.018,min(min(vInfo.x,vInfo.y),min(1.-vInfo.x,1.-vInfo.y)));
-        lit+=vec3(.56,.33,.11)*(diamonds*.84+trim*.74);
+        lit+=vec3(.56,.33,.11)*(diamonds*.79+trim*.57);
+        lit+=vec3(.063,.05,.032)*pow(.5+.5*sin(dot(p,vec3(67.,82.,49.))),7.);
         lit*=.72+.28*smoothstep(0.,.21,p.y);
       }
     }else{
+      float inlay=0.;
       if(m>6.5&&m<7.5){
-        float b=abs(vInfo.y-.5-.026*sin(vInfo.x*TAU*8.));
-        if(b<.039 || abs(b-.087)<.009)base=vec3(1.,.68,.22);
+        vec2 uv=vInfo.xy;
+        float b=abs(uv.y-.5);
+        float wave=.066+.018*cos(uv.x*TAU*12.);
+        float edge=abs(b-wave);
+        float band=1.-smoothstep(.008,.014,min(edge,abs(b-.118)));
+        vec2 d=vec2(fract(uv.x*12.+.5)-.5,b*5.1);
+        float spark=1.-smoothstep(.23,.285,abs(d.x)+d.y+abs(d.x*d.y)*10.);
+        inlay=max(band,spark);
+        base=mix(base,vec3(1.,.68,.22),inlay);
       }
+      if(m>2.5&&m<3.5)base*=.86+.14*cos(vInfo.x*TAU*12.);
       bool satin=m>4.5&&m<5.5;
       bool matte=m>5.5&&m<6.5;
       float upper=smoothstep(-.25,.25,r.y+.16+.068*cos(r.x*12.));
       float aperture=.24+.44*upper+.28*sky+.21*lambert;
-      float mirror=(1.-smoothstep(.0,.12,abs(r.y+.35)))*.48;
-      float lights=pow(.5+.5*sin(21.*r.x+5.*r.y+3.*r.z),7.)*pow(.5+.5*cos(r.y*29.+r.z*7.),8.);
+      float mirror=(1.-smoothstep(.0,.135,abs(r.y+.37+.035*r.x)))*.39;
+      float lights=pow(.5+.5*sin(15.*r.x+6.*r.y+3.*r.z+1.5*p.y),8.)
+        *pow(.5+.5*cos(r.y*23.+r.z*6.+sin(p.x*4.)),9.);
       vec3 glints=lamp(r,vec3(-.5,.72,.34),vec3(1.,.91,.71),44.);
       glints+=lamp(r,vec3(.85,.26,.22),vec3(1.,.66,.23),112.);
       glints+=lamp(r,vec3(-.41,-.39,.74),vec3(1.,.64,.29),230.);
@@ -158,15 +231,20 @@ void main(){
         lit+=.16*base*cos(vInfo.x*TAU);
       }else if(matte){
         lit=base*(.38+.37*sky+.49*lambert+.26*side)+rim*vec3(.42,.38,.3);
+        vec2 petal=vec2(fract(vInfo.x*9.+.5)-.5,(vInfo.y-.5)*4.);
+        float filigree=(1.-smoothstep(.31,.38,length(petal)*(.93+.51*abs(sin(3.*atan(petal.y,petal.x))))));
+        float flake=1.-smoothstep(.09,.21,abs(sin(3.*atan(petal.y,petal.x)))*length(petal)*2.);
+        lit=mix(lit,vec3(1.,.79,.43)*(.74+.23*sky),flake*filigree*.83);
         lit+=glints*.23;
       }else{
-        lit=base*(aperture+mirror)+.14*base*side+(.38*rim+.10*sky)*vec3(.95,.71,.45);
-        lit+=glints*(.77+.23*base)+vec3(1.,.79,.48)*lights*.89;
+        lit=base*(aperture+mirror)+.14*base*side+(.46*rim+.085*sky)*vec3(.95,.71,.45);
+        lit+=glints*(.77+.23*base)+vec3(1.,.79,.48)*lights*(.58+.24*sin(p.y*17.+clock.x*.87));
+        lit+=inlay*vec3(.37,.22,.049);
       }
     }
   }
-  lit=lit*mix(.28,1.,vBright)+vec3(1.,.65,.17)*4.*vBright*(1.-vBright);
-  gl_FragColor=vec4(lit,1.);
+  lit=lit*mix(.36,1.,vBright)+vec3(1.,.61,.15)*1.04*vBright*(1.-vBright);
+  gl_FragColor=vec4(lit,coverage);
 }
 `;
 const spriteVert=common+`
@@ -182,26 +260,43 @@ void main(){
   float sh=.5+.5*sin(t*(1.36+f*.19)+f*19.+p.y*2.);
   float wave=clock.y-p.y;
   bool weather=false;
-  if(k==3.||k==13.||k==14.){
+  if(k==3.||k==13.||k==14.||k==19.){
     float u=p.x;
-    float h=.28+5.51*u;
-    float w=sin(3.6*TAU*u-1.35*t);
-    float spiral=TAU*(3.92*u+.006*w)+a*1.19-.39*t+1.91;
-    float radius=.139+2.31*pow(1.-u,.94)+.151*pow(1.-u,3.)+.054*cos(u*17.+.7*t)+p.z*.062;
-    float scatter=p.y*(1.45-.73*u);
-    p=vec3(sin(spiral)*radius,h+scatter+.041*p.z*sin(spiral*1.9+t),cos(spiral)*radius);
-    wave=clock.y-p.y;
-    float chase=.5+.5*cos(TAU*(u*2.-t*.19));
-    amp*=.25+sh*.64+pow(chase,14.)*.88;
-    if(k==14.)amp*=pow(sh,5.);
-    if(k==3.)s*=1.+.42*sh;
-    amp*=1.-.72*smoothstep(.70,1.,u);
-    if(wave<.2&&t<4.65){
-      float burst=clamp(.28-wave*.21,0.,1.);
-      p.xz=turn(burst*2.88)*p.xz;
-      p.xz*=1.+burst*(.89+sin(f)*.52);
-      p.y+=sin(f*3.+t*2.)*burst*.86;
+    if(k==19.){
+      u=fract(p.x+.083*t);
+      p=garland(u)+.074*vec3(cos(57.*u+t),sin(57.*u+t),sin(41.*u+t));
+      amp*=.18+.72*pow(.5+.5*cos(u*TAU*3.-t*2.16),12.);
+      amp*=smoothstep(.0,.08,u)*(1.-smoothstep(.9,1.,u));
+    }else{
+      vec3 ribbon=garland(u);
+      float scatter=p.y*(1.36-.73*u);
+      p=ribbon+vec3(.049*p.z*sin(f+t*.85),scatter+.027*p.z*sin(u*54.+t),p.z*.05);
     }
+    wave=clock.y-p.y;
+    float chase=.5+.5*cos(TAU*(u*2.-t*.183));
+    amp*=.27+sh*.53+pow(chase,14.)*.77;
+    if(k==14.)amp*=pow(sh,5.);
+    if(k==3.)s*=(1.+.42*sh)/pow(zoom,.19);
+    amp*=1.-.76*smoothstep(.68,1.,u);
+    amp*=smoothstep(-.49,.29,wave);
+    wave=4.;
+  }else if(k==17.){
+    // A comet leads the lights up each new tier, converging on the star.
+    float head=(clock.y+.53)/6.03;
+    float lag=p.x*p.x*.146;
+    float u=clamp(head-lag,0.,1.);
+    float spread=(.023+lag*1.21)*(.63+p.z);
+    p=garland(u)+spread*vec3(cos(f*7.),(p.y-.45)*1.85,sin(f*7.));
+    amp*=(1.-lag*6.)*(.7+.5*sh)*smoothstep(0.,.093,head)*(1.-smoothstep(.94,1.12,head));
+    wave=4.;
+  }else if(k==18.){
+    float age=t-4.12-p.z*.27;
+    float fly=1.-exp(-max(0.,age)*2.32);
+    float phi=TAU*p.x;
+    float reach=(.34+1.24*p.y)*fly;
+    p=vec3(sin(phi)*reach,6.04+cos(phi)*reach*.77-.93*age*age,.18+.59*sin(f)*fly);
+    amp*=smoothstep(0.,.13,age)*(1.-smoothstep(.19,1.38,age))*(.39+.83*sh);
+    wave=4.;
   }else if(k==4.){
     p.xz=turn(sin(t*.15)*.021)*p.xz;
     amp*=.31+.68*sh;
@@ -217,9 +312,10 @@ void main(){
     if(k==7.)s*=.32+.96*z*z;
     wave=2.;
   }else if(k==12.){
-    p=vec3(0.,6.04,.23);
+    float tilt=.33*sin(a*2.2)+.12*sin(t*.68);
+    p=vec3(-.044,6.083,.221);p.xz=turn(tilt)*p.xz;
     s=1.1+amp*.92;
-    amp=clock.w*(.12+.24*sh);
+    amp=clock.w*(.106+.166*sh+.21*bell((t-4.39)*6.))/pow(zoom,.92);
   }else if(k==15.){
     weather=true;
     float age=touch.w;
@@ -227,44 +323,59 @@ void main(){
     float angle=p.x*TAU;
     vec2 offset=vec2(cos(angle),sin(angle))*(.13+p.y*1.19)*u;
     offset.y-=.37*age*age;
-    p.xy=touch.yz+offset*frame.z*2./frame.xy;
+    p.xy=touch.yz+offset*frame.z*2./(frame.xy*zoom);
     amp*=(1.-smoothstep(.18,1.32,age))*1.45;
     wave=2.;
   }else{
-    if(k==0. && length(p.xz)>2.13){
+    if(k==16.){
       a*=.14;wave=4.;
       p.y+=.17*sin(.47*t+f)+.04*sin(t+f*7.);
       p.x+=.136*cos(t*.31+f);
       amp*=.32+.68*sh;
     }else if(k==0.){
-      float scatter=1.-smoothstep(-2.5,.8,wave);
-      float inc=1.-smoothstep(.58,3.53,t);
-      vec3 former=p;
-      float u=fract(f*6.87);
-      float v=(u-.5)*2.;
-      float angle=datum.y*12.+f*3.-t*2.05;
-      float r=(.94+.21*sin(f*2.))*sqrt(1.-v*v);
-      vec3 globe=vec3(sin(angle)*r,3.+v*1.07,cos(angle)*r);
-      float disperse=smoothstep(.5,2.27,t)*(1.-smoothstep(2.27,4.45,t));
-      p=mix(former,globe,inc);
-      p.xz=turn(-scatter*1.75)*p.xz*(1.+disperse*(.36+.65*cos(f)));
-      p.y+=disperse*(.18+.55*sin(angle));
-      amp*=.17+.94*sh+1.14*inc;
-      c=mix(c,vec3(1.,.64,.22),inc);
-      s*=1.+.58*inc;
+      // Light from the clasp unfurls into three strands, traces the rising
+      // boughs and settles into their actual positions without a planar cut.
+      float u=fract(f*6.87+datum.x*3.41), v=fract(f*14.73+datum.z*5.42);
+      float inc=1.-smoothstep(-.88,.44,wave);
+      if(inc>.0){
+        float fall=smoothstep(.77,1.51,t+.51*(u-.56));
+        float strand=TAU*floor(v*3.)/3.;
+        float theta=strand+fall*7.8-2.95*t+sin(24.*f)*.31;
+        float r=(.18+1.5*fall+.105*sin(f*9.))*(.75+.49*v);
+        float drift=.16*sin(f*16.)+.18*sin(13.*datum.x)+.13*sin(8.*datum.y);
+        vec3 swirl=vec3(r*sin(theta),3.15-2.77*fall+drift,r*cos(theta));
+        float y=clamp(clock.y+1.04+(.85-u)*1.21+.42*sin(f*4.),.15,6.07);
+        float phase=strand+y*2.42-t*5.+u*3.1+.27*cos(f*13.);
+        float radius=(.07+2.2*max(0.,1.-y/6.09))*(.23+.83*v);
+        vec3 arc=vec3(radius*sin(phase),y,radius*cos(phase));
+        vec3 trace=mix(swirl,arc,smoothstep(1.14,1.93,t+.12*v));
+        p=mix(p,trace,inc);
+        c=mix(c,vec3(1.,.66+.25*v,.21+.31*v),inc);
+        s*=1.+.24*inc;
+      }
+      amp*=.19+.9*sh+inc*(.32+.32*bell((t-1.02)*3.2));
       wave=5.;
     }
     p.xz=turn(a)*p.xz;
-    if(k==1.||k==2.)amp*=.75+.25*sh+.38*pow(sh,6.);
+    if(k==1.||k==2.){
+      float pulse=pow(.5+.5*sin(p.y*3.3-t*2.82),7.);
+      amp*=.67+.21*sh+.39*pow(sh,6.)+.32*pulse;
+      if(k==1.)s*=.98+.13*pulse;
+      else s/=pow(zoom,.24);
+    }
     if(k==5.)amp*=.12+.92*pow(sh,10.);
     if(k==11.)amp*=.55+.45*sh;
   }
-  if(k==3.||k==13.||k==14.)amp*=smoothstep(-1.34,.11,wave);
-  else if(k!=12.)amp*=smoothstep(-.11,.66,wave);
+  if(k!=12.)amp*=smoothstep(-.11,.66,wave);
   if(weather)gl_Position=vec4(p.xy,-.98,1.);
   else gl_Position=project(p);
-  float px=s*frame.z;
-  float minSize=clamp(frame.z*.011,1.,2.);
+  if(!weather&&touch.w<1.5){
+    float dist=length((gl_Position.xy-touch.yz)*frame.xy)*.5*zoom/frame.z;
+    float ripple=bell(4.3*(dist-2.17*touch.w))*(1.-smoothstep(.18,1.46,touch.w));
+    amp*=1.+ripple*1.55;s*=1.+ripple*.54;
+  }
+  float px=s*frame.z/(weather?zoom:1.);
+  float minSize=clamp(frame.z*.011/zoom,1.,2.);
   float sz=max(px,minSize);
   vColor=vec4(c,amp*min(1.,px/sz));
   vKind=vec2(k,f);
@@ -288,7 +399,7 @@ void main(){
     c=mix(c,vec3(1.,.98,.81),v);
     a=v+.4*exp(-3.*r);
   }else if(k==2.||k==13.)a=pow((1.-r),3.)/(1.+r*10.);
-  else if(k==5.||k==14.){
+  else if(k==5.||k==14.||((k==18.||k==19.)&&vKind.y<1.43)){
     vec2 l=abs(q);
     a=exp(-r*11.)*.47+(exp(-l.x*31.)+exp(-l.y*31.))*pow(1.-r,2.);
   }else if(k==7.){
@@ -326,10 +437,10 @@ function createRenderer(canvas,zone){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     const loc=name=>gl.getUniformLocation(program,name);
-    return {program,clock:loc("clock"),frame:loc("frame"),touch:loc("touch")};
+    return {program,clock:loc("clock"),frame:loc("frame"),touch:loc("touch"),zoom:loc("zoom")};
   }
   const bg=compile(backgroundVert,backgroundFrag,["vert"]);
-  const tree=compile(solidVert,solidFrag,["point","normal","paint","info"]);
+  const tree=compile(solidVert,solidFrag,["point","normal","paint","info","pivot","arrival"]);
   const dust=compile(spriteVert,spriteFrag,["datum","hue","seed"]);
   function buffer(data,type=gl.ARRAY_BUFFER){
     const b=gl.createBuffer();
@@ -353,7 +464,8 @@ function createRenderer(canvas,zone){
   gl.uniform1i(gl.getUniformLocation(tree.program,"needles"),0);
   gl.depthFunc(gl.LEQUAL);
   gl.blendFunc(gl.ONE,gl.ONE);
-  let aspect=[],xMid=0,scale=1,sample=0,frameTimes=[],last=0;
+  const multisample=gl.getContextAttributes().antialias;
+  let aspect=[],xMid=0,scale=1,frameTimes=[],last=0;
   function resize(){
     const rect=zone.getBoundingClientRect(), client=canvas.getBoundingClientRect();
     const w=client.width,h=client.height;
@@ -367,13 +479,16 @@ function createRenderer(canvas,zone){
     gl.viewport(0,0,canvas.width,canvas.height);
   }
   resize();
+  let camera;
   function bind(program,t,angle,hit){
     gl.useProgram(program.program);
-    const growth=Math.min(7.3,(t-1.28)*2.21);
-    const star=Math.min(1,Math.max(0,(t-3.94)*2.5));
+    const growth=Math.min(7.3,(t-1.26)*2.25);
+    const star=Math.min(1,Math.max(0,(t-4.04)*2.85));
     gl.uniform4f(program.clock,t,growth,angle,star);
-    gl.uniform4fv(program.frame,aspect);
-    gl.uniform4f(program.touch,xMid,hit.x,hit.y,Math.min(5,hit.age));
+    const [width,height,pixels,mid]=aspect;
+    gl.uniform1f(program.zoom,camera.zoom);
+    gl.uniform4f(program.frame,width,height,pixels*camera.zoom,mid+pixels*camera.y);
+    gl.uniform4f(program.touch,xMid+pixels*camera.x,hit.x,hit.y,Math.min(5,hit.age));
   }
   function attribute(i,n,stride,off){
     gl.enableVertexAttribArray(i);
@@ -385,7 +500,8 @@ function createRenderer(canvas,zone){
     attribute(0,4,10,0);attribute(1,4,10,4);attribute(2,2,10,8);
     gl.drawArrays(gl.POINTS,0,layer.count);
   }
-  function render(t,angle,hit,now){
+  function render(t,angle,hit,now,manual,lens){
+    camera=lens||{zoom:1,x:0,y:0};
     if(!aspect.length)resize();
     gl.depthMask(true); gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -398,16 +514,18 @@ function createRenderer(canvas,zone){
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.BLEND);
     for(const b of shadows){
       gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);
-      for(let n=0;n<4;n++)attribute(n,3,12,n*3);
+      for(let n=0;n<6;n++)attribute(n,3,18,n*3);
       gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_SHORT,0);
     }
     gl.depthMask(true);gl.disable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    if(multisample)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     for(const b of blocks){
       gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);
-      for(let n=0;n<4;n++)attribute(n,3,12,n*3);
+      for(let n=0;n<6;n++)attribute(n,3,18,n*3);
       gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_SHORT,0);
     }
-    gl.disableVertexAttribArray(3);
+    if(multisample)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    for(let n=3;n<6;n++)gl.disableVertexAttribArray(n);
     gl.enable(gl.BLEND); gl.depthMask(false);
     bind(dust,t,angle,hit);
     drawLayer("floor");drawLayer("air");drawLayer("tree");drawLayer("trail");
