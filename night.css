@@ -89,7 +89,7 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 }
 #zoom-reset svg{height:18px;width:18px}
 #zoom-value{min-width:3.05em;border-right:1px solid #f8dda64a;font:400 16px/1 Georgia,serif;letter-spacing:.02em;padding-right:6px}
-.scene:not(.closeup) #zoom-out,.scene:not(.closeup) #zoom-reset{display:none}
+.scene.closeup #spin,.scene:not(.closeup) #zoom-out,.scene:not(.closeup) #zoom-reset{display:none}
 .scene .dedication{filter:opacity(calc(1 - var(--detail,0)))}
 .scene.closeup .drag-note{visibility:hidden}
 .scene.closeup #zoom-reset,.scene.closeup #zoom-out {opacity:var(--detail,0)}

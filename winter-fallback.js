@@ -23,7 +23,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const snow=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
   let x=0,y=0,w=0,h=0,sky,active=false,time=0,lastManual=0,painted=-1,at=-1;
   let pointer=null,camera={zoom:1,x:0,y:0},wantsMotion=!reduced.matches;
-  let usePoster=true,denied=false,caughtUp=false;
+  let usePoster=true,denied=false,caughtUp=false,pendingTurn=0;
   function resize(){
     const b=canvas.getBoundingClientRect(), r=zone.getBoundingClientRect();
     if(!b.width||!b.height)return;
@@ -47,7 +47,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     const behind=time>4.68&&video.currentTime<4.51;
     const ready=!usePoster&&!denied&&!behind&&video.readyState>=2&&!video.error&&!video.seeking;
     const frame=ready?video:usePoster||denied||video.error||at<0||(behind&&at<4.51)?poster:null;
-    if(ready||(frame===poster&&poster.naturalWidth)||at>=0){
+    if(ready||(frame===poster&&poster.naturalWidth)||at!==-1){
       const mark=ready?video.currentTime:-2;
       if(frame&&at!==mark&&(ready||poster.naturalWidth)){
         ink.globalCompositeOperation="copy";
@@ -111,12 +111,24 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   }
   function pause(){active=false;video.pause()}
   function reset(){
-    time=lastManual=0;at=painted=-1;usePoster=true;caughtUp=false;
+    time=lastManual=pendingTurn=0;at=painted=-1;usePoster=true;caughtUp=false;
     wantsMotion=!reduced.matches;
     if(video.readyState>=1&&!video.error){
       video.currentTime=reduced.matches?8:0;
       usePoster=reduced.matches;
     }
+  }
+  // The clip makes one full turn from 6s to its end. Coalesce input while
+  // the decoder is busy, then apply the remaining drag to the settled frame.
+  function applyTurn(){
+    if(!pendingTurn || video.seeking || video.error || !Number.isFinite(video.duration) || video.duration<=loopStart)return;
+    const length=video.duration-loopStart;
+    const base=usePoster||denied||video.currentTime<4.51?8:video.currentTime;
+    const phase=base<loopStart?(base-loopStart)*.213:(base-loopStart)*2*Math.PI/length;
+    const offset=(phase+pendingTurn)*length/(2*Math.PI);
+    pendingTurn=0;
+    usePoster=denied=false;
+    video.currentTime=loopStart+(offset%length+length)%length;
   }
   function render(t,angle,hit,now,manual,lens){
     camera=lens||camera;
@@ -127,18 +139,18 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
       else video.pause();
     }
     if(active&&wantsMotion&&video.readyState>=2)usePoster=false;
-    video.playbackRate=camera.zoom>1.01?.52:t>=loopStart?.82:1;
+    video.playbackRate=t>=loopStart?.82:1;
     if(!caughtUp&&!usePoster&&t>4.68&&video.currentTime<4.51&&!video.seeking&&video.readyState>=2){
       caughtUp=true;
       video.currentTime=loopStart;
     }
     time=t;pointer=hit;
     const delta=manual-lastManual;
-    if(Math.abs(delta)>.003 && Number.isFinite(video.duration) && video.duration>loopStart&&t>=4.7){
-      const length=video.duration-loopStart;
-      const start=Math.max(0,video.currentTime-loopStart);
-      video.currentTime=loopStart+((start+delta*length/(2*Math.PI))%length+length)%length;
+    if(Math.abs(delta)>.003 && t>=4.7){
+      pendingTurn+=delta;
       lastManual=manual;
+      if(!video.src)video.src="winter-loop.mp4?v=pine1";
+      applyTurn();
     }else if(now-painted<30 && painted>=0 && !reduced.matches&&lens.zoom===1)return;
     painted=now;draw();
   }
@@ -150,6 +162,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   video.setAttribute("webkit-playsinline","");
   video.preload="auto";
   note.hidden=true;
+  video.addEventListener("loadedmetadata",applyTurn);
   video.addEventListener("loadeddata",()=>{
     note.hidden=false;
     if(active&&wantsMotion){
@@ -162,7 +175,10 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     video.currentTime=loopStart;
     if(wantsMotion&&active)play();
   });
-  video.addEventListener("seeked",()=>{if(video.paused)draw()});
+  video.addEventListener("seeked",()=>{
+    if(video.paused||pendingTurn)draw();
+    applyTurn();
+  });
   video.addEventListener("error",()=>{note.hidden=true;draw()});
   if(!reduced.matches)video.src="winter-loop.mp4?v=pine1";
   return {resize,play,pause,render,reset};

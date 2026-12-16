@@ -206,7 +206,7 @@
   instruction.textContent=touchDevice.matches?"滑动旋转 · 双指放大找祝福":"拖动旋转 · 滚轮放大找祝福";
   const points=new Map(), limit=3.2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
-  let bounds,pinch=null,lastTap=null,auto=true,detailAuto=false;
+  let bounds,pinch=null,lastTap=null,auto=true;
   let wishTimer;
   function stopPendingWish(){clearTimeout(wishTimer)}
   let theta=0,rate=0,prevTime=0,hold=0,dirty=true;
@@ -220,8 +220,8 @@
   // Button zooms reclaim that space, while pinch and wheel keep their pivot.
   function reframe(z){return bounds.shift*clamp((z-1)/1.36,0,1)}
   function controls(){
-    const close=lens.zoom>1.003||goal.zoom>1.003;
-    const spinning=close?detailAuto:auto;
+    const close=lens.zoom>1||goal.zoom>1;
+    const spinning=!close&&auto;
     lens.spinning=spinning;
     if(lens.zoom<1.08)wishes.hide();
     scene.classList.toggle("closeup",close);
@@ -238,7 +238,9 @@
       spinButton.title=spinning?"暂停旋转":"开始旋转";
       spinButton.setAttribute("aria-label",spinButton.title);
     }
-    if(!close&&(document.activeElement===zoomReset||document.activeElement===zoomOut)){
+    if(close&&document.activeElement===spinButton){
+      zoomReset.focus({preventScroll:true});
+    }else if(!close&&(document.activeElement===zoomReset||document.activeElement===zoomOut)){
       zoomIn.focus({preventScroll:true});
     }
   }
@@ -248,7 +250,7 @@
   function resetCamera(){
     stopPendingWish();
     points.clear();pinch=null;drag=null;lastTap=null;
-    auto=!reduceMotion.matches;detailAuto=false;
+    auto=!reduceMotion.matches;
     theta=reduceMotion.matches?.25:0;prevTime=0;rate=0;hold=0;manual=velocity=0;
     Object.assign(goal,{zoom:1,x:0,y:0});Object.assign(lens,goal);
     scene.classList.remove("view-ready");
@@ -257,13 +259,16 @@
   function aim(z,x,y,instant=false){
     stopPendingWish();
     if(z<1.004)z=1;
-    if(goal.zoom===1&&z>1){detailAuto=false;rate=0;velocity=0}
+    // Hand off at the current angle. A close-up never inherits a flick or
+    // the residual angular speed of the automatic overview.
+    if(z>1){rate=0;velocity=0}
+    else if(goal.zoom>1){auto=!reduceMotion.matches;hold=0}
     goal.zoom=z;
     goal.y=clamp(y,-4.08*(z-1),4.15*(z-1));
     // Narrower at the crown so a drag cannot lose the tree in a corner.
     const span=Math.max(0,2.53*(z-1)-.402*Math.max(0,goal.y));
     goal.x=clamp(x,-span,span+reframe(z));
-    if(instant||reduceMotion.matches)Object.assign(lens,goal);
+    if(instant||points.size||reduceMotion.matches)Object.assign(lens,goal);
     controls();invalidate();
   }
   function zoomBy(ratio,x,y){
@@ -278,8 +283,7 @@
   function resetZoom(){aim(1,0,0)}
   function toggleSpin(){
     stopPendingWish();
-    if(goal.zoom>1)detailAuto=!detailAuto;
-    else auto=!auto;
+    auto=!auto;
     hold=0;velocity=0;controls();invalidate();
   }
   zoomIn.addEventListener("click",()=>zoomBy(1.48));
@@ -302,8 +306,8 @@
     else if(["ArrowLeft","ArrowRight","ArrowDown","ArrowUp"].includes(e.key)){
       const dx=Number(e.key==="ArrowLeft")-Number(e.key==="ArrowRight");
       const dy=Number(e.key==="ArrowUp")-Number(e.key==="ArrowDown");
-      if(goal.zoom>1&&!e.shiftKey)aim(goal.zoom,goal.x+dx*.39,goal.y+dy*.39);
-      else if(dx){manual-=dx*.125;hold=.83;invalidate()}
+      if(dx){manual-=dx*.125;hold=.83;invalidate()}
+      else if(goal.zoom>1)aim(goal.zoom,goal.x,goal.y+dy*.39);
       else return;
     }else return;
     e.preventDefault();
@@ -328,7 +332,7 @@
     if(!opened||modalOpen()||e.target!==liveCanvas||e.button!==0||points.size>=2)return;
     stopPendingWish();
     if(!points.size){measure(); Object.assign(goal,{zoom:lens.zoom,x:lens.x,y:lens.y})}
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY,rotate:e.shiftKey});
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey});
     liveCanvas.setPointerCapture(e.pointerId);
     startGesture(e.timeStamp);
   });
@@ -351,10 +355,16 @@
     if(!drag)return;
     const dx=p.x-drag.x,dy=p.y-drag.y;
     drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.startX,p.y-drag.startY));
-    if(lens.zoom>1&&!drag.rotate){
-      aim(lens.zoom,lens.x+dx/bounds.unit,lens.y+dy/bounds.unit,true);
+    if(drag.moved<7)return;
+    const da=dx*4.48/Math.min(810,bounds.unit*5.1)/lens.zoom;
+    if(lens.zoom>1){
+      // One finger turns the tree while travelling up/down its branches.
+      // Two fingers or Shift-drag can also move the frame horizontally.
+      if(!drag.pan)manual+=da;
+      if(dy||drag.pan){
+        aim(lens.zoom,lens.x+(drag.pan?dx/bounds.unit:0),lens.y+dy/bounds.unit,true);
+      }
     }else{
-      const da=dx*4.48/Math.min(810,bounds.unit*5.1)/lens.zoom;
       const dt=Math.max(e.timeStamp-drag.last,8);
       manual+=da;
       velocity=clamp(da*1000/dt,-4.6,4.6)*.48+velocity*.52;
@@ -385,7 +395,7 @@
         }
       }
     }else lastTap=null;
-    if(!drag||drag.multi||drag.moved<7||e.timeStamp-drag.last>105||reduceMotion.matches||e.type!=="pointerup")velocity=0;
+    if(lens.zoom>1||!drag||drag.multi||drag.moved<7||e.timeStamp-drag.last>105||reduceMotion.matches||e.type!=="pointerup")velocity=0;
     drag=null;pinch=null;hold=.54;
     invalidate();
   }
@@ -396,7 +406,7 @@
   }
   const reducedChange=()=>{
     auto=!reduceMotion.matches;
-    detailAuto=false;rate=0;velocity=0;controls();invalidate();
+    rate=0;velocity=0;controls();invalidate();
   };
   reduceMotion.addEventListener?.("change",reducedChange);
   function updateCamera(t,delta){
@@ -409,7 +419,7 @@
     if(dirty){controls();dirty=false}
     const active=lens.spinning&&!points.size;
     hold=Math.max(0,hold-delta);
-    const speed=(active&&hold<=0)?(lens.zoom>1?.132:.213):0;
+    const speed=active&&hold<=0 ? .213 : 0;
     rate+=(speed-rate)*(1-Math.exp(-delta*4.4));
     if(!points.size){
       if(Math.abs(velocity)>.001){
