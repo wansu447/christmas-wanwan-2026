@@ -10,8 +10,9 @@
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="parcel.svg" type="image/svg+xml">
   <link rel="stylesheet" href="night.css?v=pine1">
+  <link rel="stylesheet" href="wishes.css?v=seal1">
   <link rel="preload" href="solstice.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="foyer.css">
+  <link rel="stylesheet" href="foyer.css?v=seal1">
   <link rel="stylesheet" href="gift.css?v=3d">
 </head>
 <body>
@@ -45,8 +46,9 @@
       <canvas class="glints" id="glints" aria-hidden="true"></canvas>
     </section>
     <main class="scene" id="scene" aria-hidden="true" data-zoom="1">
-      <canvas id="tree" role="img" aria-label="雪夜里缓缓旋转的立体圣诞树，松枝间是红金挂球、珍珠和灯串，金色星尘环绕树顶星星。滑动旋转，双指或滚轮缩放，放大后拖动查看，双击恢复全景。"></canvas>
+      <canvas id="tree" role="img" aria-label="雪夜里的圣诞树，松枝间挂着红金彩球，星尘环绕树顶。滑动旋转，双指或滚轮放大，轻点带信封的挂球阅读祝福。双击恢复全景。"></canvas>
       <div id="tree-frame" aria-hidden="true"></div>
+      <div id="wish-pins" role="group" aria-label="挂球里的祝福" hidden></div>
       <button class="switch" id="music-toggle" type="button" aria-label="关闭背景音乐" title="关闭音乐" aria-pressed="true">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 17.5V5l11-2v12.5M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/>
@@ -66,7 +68,7 @@
             <path class="play-mark" fill="currentColor" d="m10.6 6.9 4.7 3.3-4.7 3.2z"/>
           </svg>
         </button>
-        <button id="zoom-in" type="button" aria-label="放大圣诞树" title="放大 (+)">
+        <button id="zoom-in" type="button" aria-label="放大圣诞树，寻找挂球里的祝福" title="放大寻找祝福 (+)">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5M7.4 10.5h6.2M10.5 7.4v6.2"/></svg>
         </button>
         <button id="zoom-out" type="button" aria-label="缩小圣诞树" title="缩小 (−)">
@@ -93,6 +95,28 @@
       </div>
     </main>
   </div>
+  <template id="wish-pin">
+    <button type="button" class="wish-pin" aria-haspopup="dialog" aria-controls="wish" hidden>
+      <svg aria-hidden="true" viewBox="0 0 32 27" fill="none" stroke-linejoin="round">
+        <path d="M2 9 16 1 30 9v15H2z" fill="#bb8030" stroke="#ffedbf" class="flap"/>
+        <rect x="1" y="5" width="30" height="21" rx="3" fill="#fff0c0" stroke="#6a320f"/>
+        <path d="M2 24 16 13l14 11" fill="#edb866" stroke="#c18c45"/>
+        <path d="M2 6.8 14.2 16q1.8 1.3 3.6 0L30 6.8" fill="#fff8dc" stroke="#894b25" stroke-width="1.6"/>
+        <path d="M16 13.1c-3.8-4.6-8 1.1 0 6.5 8-5.4 3.8-11.1 0-6.5Z" fill="#b7102e" stroke="#9e1027"/>
+      </svg>
+    </button>
+  </template>
+  <dialog id="wish" aria-labelledby="wish-title" aria-describedby="wish-body">
+    <div class="wish-card">
+      <button id="wish-close" type="button" aria-label="收起祝福，回到圣诞树" autofocus>
+        <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+      <div class="wish-star" aria-hidden="true"><img alt="" width="66" height="66" src="polaris.webp"></div>
+      <h2 id="wish-title" aria-label="写给万万"><span lang="en">For Wanwan</span></h2>
+      <p id="wish-body"></p>
+      <div class="wish-year" lang="en">Christmas · 2026</div>
+    </div>
+  </dialog>
   <dialog id="letter" aria-labelledby="letter-title" aria-describedby="letter-note">
     <div class="paper">
       <button type="button" id="close-letter" aria-label="关闭礼物" autofocus>
@@ -156,10 +180,11 @@
     </div>
   </dialog>
   <script defer src="gift.js"></script>
-  <script defer src="fir.js?v=pine1"></script>
-  <script defer src="winter.js?v=pine1"></script>
-  <script defer src="winter-fallback.js?v=pine1"></script>
+  <script defer src="fir.js?v=seal1"></script>
+  <script defer src="winter.js?v=seal1"></script>
+  <script defer src="winter-fallback.js?v=seal1"></script>
+  <script defer src="wishes.js?v=seal1"></script>
   <script defer src="foyer.js"></script>
-  <script defer src="card.js?v=pine1"></script>
+  <script defer src="card.js?v=seal1"></script>
 </body>
 </html>

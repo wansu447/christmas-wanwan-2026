@@ -164,6 +164,8 @@
   const zone=document.getElementById("tree-frame");
   const present=document.getElementById("present");
   const letter=document.getElementById("letter");
+  const wishes=window.WinterWishes(scene);
+  const modalOpen=()=>letter.hasAttribute("open")||wishes.dialog.hasAttribute("open");
   let begin=0,litAt=null,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
   const hit={x:0,y:0,time:-100,age:100};
@@ -172,13 +174,14 @@
     const replacement=canvas.cloneNode(false);
     liveCanvas.replaceWith(replacement);
     liveCanvas=replacement;
-    renderer=window.WinterFallback(replacement,zone);
-    if(opened&&!document.hidden)renderer.play();
+    wishes.hide();
+    renderer=window.WinterFallback(replacement,zone,wishes.project);
+    if(opened&&!document.hidden&&!modalOpen())renderer.play();
     still=false;
   };
   function ready(){
     try{
-      renderer=window.WinterRenderer(canvas,zone);
+      renderer=window.WinterRenderer(canvas,zone,wishes.project);
       canvas.addEventListener("webglcontextlost",ev=>{
         ev.preventDefault();
         if(liveCanvas===canvas)makeFallback();
@@ -200,10 +203,12 @@
   const zoomValue=document.getElementById("zoom-value");
   const instruction=scene.querySelector(".drag-note");
   const touchDevice=matchMedia("(pointer:coarse)");
-  instruction.textContent=touchDevice.matches?"滑动旋转 · 双指缩放":"拖动旋转 · 滚轮缩放";
+  instruction.textContent=touchDevice.matches?"滑动旋转 · 双指放大找祝福":"拖动旋转 · 滚轮放大找祝福";
   const points=new Map(), limit=3.2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
   let bounds,pinch=null,lastTap=null,auto=true,detailAuto=false;
+  let wishTimer;
+  function stopPendingWish(){clearTimeout(wishTimer)}
   let theta=0,rate=0,prevTime=0,hold=0,dirty=true;
   function measure(){
     const rect=zone.getBoundingClientRect();
@@ -218,6 +223,7 @@
     const close=lens.zoom>1.003||goal.zoom>1.003;
     const spinning=close?detailAuto:auto;
     lens.spinning=spinning;
+    if(lens.zoom<1.08)wishes.hide();
     scene.classList.toggle("closeup",close);
     const level=String(Number(lens.zoom.toFixed(3)));
     if(scene.dataset.zoom!==level){
@@ -240,6 +246,7 @@
     dirty=true;still=false;
   }
   function resetCamera(){
+    stopPendingWish();
     points.clear();pinch=null;drag=null;lastTap=null;
     auto=!reduceMotion.matches;detailAuto=false;
     theta=reduceMotion.matches?.25:0;prevTime=0;rate=0;hold=0;manual=velocity=0;
@@ -248,6 +255,7 @@
     measure();controls();invalidate();
   }
   function aim(z,x,y,instant=false){
+    stopPendingWish();
     if(z<1.004)z=1;
     if(goal.zoom===1&&z>1){detailAuto=false;rate=0;velocity=0}
     goal.zoom=z;
@@ -269,6 +277,7 @@
   }
   function resetZoom(){aim(1,0,0)}
   function toggleSpin(){
+    stopPendingWish();
     if(goal.zoom>1)detailAuto=!detailAuto;
     else auto=!auto;
     hold=0;velocity=0;controls();invalidate();
@@ -278,7 +287,7 @@
   zoomReset.addEventListener("click",resetZoom);
   spinButton.addEventListener("click",toggleSpin);
   scene.addEventListener("wheel",e=>{
-    if(!opened||letter.hasAttribute("open")||!e.deltaY)return;
+    if(!opened||modalOpen()||!e.deltaY)return;
     e.preventDefault();
     const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
     const factor=Math.exp(-clamp(dy*(e.ctrlKey?.009:.00175),-.7,.7));
@@ -286,7 +295,7 @@
     else zoomBy(factor);
   },{passive:false});
   window.addEventListener("keydown",e=>{
-    if(!opened||letter.hasAttribute("open")||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!opened||modalOpen()||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==="+"||e.key==="=")zoomBy(1.48);
     else if(e.key==="-"||e.key==="_")zoomBy(1/1.48);
     else if(e.key==="0"||e.key==="Escape")resetZoom();
@@ -316,7 +325,8 @@
     invalidate();
   }
   scene.addEventListener("pointerdown",e=>{
-    if(!opened||e.target!==liveCanvas||e.button!==0||points.size>=2)return;
+    if(!opened||modalOpen()||e.target!==liveCanvas||e.button!==0||points.size>=2)return;
+    stopPendingWish();
     if(!points.size){measure(); Object.assign(goal,{zoom:lens.zoom,x:lens.x,y:lens.y})}
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,rotate:e.shiftKey});
     liveCanvas.setPointerCapture(e.pointerId);
@@ -324,7 +334,12 @@
   });
   scene.addEventListener("pointermove",e=>{
     const p=points.get(e.pointerId);
-    if(!p)return;
+    if(!p){
+      if(e.pointerType==="mouse"&&lens.zoom>1){
+        scene.classList.toggle("over-wish",e.target===liveCanvas&&!!wishes.pick(e.clientX,e.clientY));
+      }
+      return;
+    }
     p.x=e.clientX;p.y=e.clientY;
     if(pinch){
       const m=pair();
@@ -357,7 +372,13 @@
         lastTap=null;hit.time=-100;
       }else{
         lastTap={at:e.timeStamp,x:e.clientX,y:e.clientY};
-        if(!reduceMotion.matches){
+        const pin=wishes.pick(e.clientX,e.clientY);
+        if(pin){
+          // Wait out the double tap, so a zoom reset never opens a letter.
+          wishTimer=setTimeout(()=>{
+            if(opened&&!modalOpen()&&!document.hidden&&!points.size)wishes.open(pin);
+          },335);
+        }else if(!reduceMotion.matches){
           hit.x=(e.clientX-r.left)/r.width*2-1;
           hit.y=1-(e.clientY-r.top)/r.height*2;
           hit.time=(performance.now()-begin)/1000;
@@ -370,6 +391,7 @@
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])scene.addEventListener(event,release);
   function cancelGesture(){
+    stopPendingWish();
     points.clear();drag=null;pinch=null;lastTap=null;velocity=0;
   }
   const reducedChange=()=>{
@@ -411,7 +433,7 @@
     const t=reduced?8:elapsed;
     if(litAt===null&&t>=4.7){litAt=now;scene.classList.add("view-ready")}
     if(litAt!==null&&present.hidden&&now-litAt>=3000)present.hidden=false;
-    if(letter.hasAttribute("open")||(reduced&&still&&!drag&&!lens.spinning))return;
+    if(modalOpen()||(reduced&&still&&!drag&&!lens.spinning))return;
     if(!reduced&&now-last<1000/72-1)return;
     const delta=Math.min(.09,Math.max(0,(now-last)/1000));
     last=now;
@@ -426,7 +448,7 @@
     if(goal.zoom>1&&Math.abs(oldShift-reframe(goal.zoom))>.002){
       aim(goal.zoom,goal.x-oldShift+reframe(goal.zoom),goal.y,true);
     }
-    if(renderer&&!letter.hasAttribute("open"))renderer.resize();
+    if(renderer&&!modalOpen())renderer.resize();
     still=false;
   }
   addEventListener("resize",resize);
@@ -474,7 +496,7 @@
       pauseMusic();
     }else if(opened){
       const hiddenTime=performance.now()-pausedAt;
-      if(renderer.play&&!letter.hasAttribute("open"))renderer.play();
+      if(renderer.play&&!modalOpen())renderer.play();
       begin+=hiddenTime;
       if(litAt!==null)litAt+=hiddenTime;
       if(musicEnabled&&musicStarted)startMusic();
@@ -483,7 +505,7 @@
     }
   });
   const modalObserver=new MutationObserver(()=>{
-    if(letter.hasAttribute("open")){
+    if(modalOpen()){
       cancelGesture();
       if(renderer.pause)renderer.pause();
     }else if(opened){
@@ -492,6 +514,7 @@
     }
   });
   modalObserver.observe(letter,{attributes:true,attributeFilter:["open"]});
+  modalObserver.observe(wishes.dialog,{attributes:true,attributeFilter:["open"]});
   ready();
   resetCamera();
 

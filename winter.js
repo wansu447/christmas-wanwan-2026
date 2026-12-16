@@ -417,7 +417,7 @@ void main(){
 `;
 
 
-function createRenderer(canvas,zone){
+function createRenderer(canvas,zone,placeWishes){
   const narrow=Math.min(innerHeight,innerWidth)<650;
   const cores=navigator.hardwareConcurrency||6;
   const level=cores<=4||navigator.deviceMemory<=2?0:narrow?1:2;
@@ -456,7 +456,9 @@ function createRenderer(canvas,zone){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,FirModel.needles());
   gl.generateMipmap(gl.TEXTURE_2D);
   const blocks=[],shadows=[],layers={};
+  let ornaments;
   const stats=FirModel.build({
+    anchors:spots=>{ornaments=spots},
     mesh:(v,i,contact)=>(contact?shadows:blocks).push({v:buffer(v),i:buffer(i,gl.ELEMENT_ARRAY_BUFFER),count:i.length}),
     points:(layer,items)=>{layers[layer]={buffer:buffer(items),count:items.length/10}}
   },level);
@@ -465,7 +467,7 @@ function createRenderer(canvas,zone){
   gl.depthFunc(gl.LEQUAL);
   gl.blendFunc(gl.ONE,gl.ONE);
   const multisample=gl.getContextAttributes().antialias;
-  let aspect=[],xMid=0,scale=1,frameTimes=[],last=0;
+  let aspect=[],xMid=0,scale=1,frameTimes=[],last=0,view;
   function resize(){
     const rect=zone.getBoundingClientRect(), client=canvas.getBoundingClientRect();
     const w=client.width,h=client.height;
@@ -476,6 +478,7 @@ function createRenderer(canvas,zone){
     const midY=(rect.top+rect.height*.5-client.top)*ratio-.08*pixels;
     xMid=(rect.left+rect.width*.5-client.left)*ratio;
     aspect=[canvas.width,canvas.height,pixels,midY];
+    view={cx:xMid/ratio,cy:midY/ratio,unit:pixels/ratio,w,h};
     gl.viewport(0,0,canvas.width,canvas.height);
   }
   resize();
@@ -532,6 +535,7 @@ function createRenderer(canvas,zone){
     gl.disable(gl.DEPTH_TEST);
     drawLayer("weather");
     gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(1);
+    if(placeWishes && camera.zoom>1 && t>=4.7)placeWishes(ornaments,view,camera,t,angle);
     if(now && t>2 && scale>.62){
       const dt=now-last;
       if(dt>4&&dt<500) frameTimes.push(dt);

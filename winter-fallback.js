@@ -1,5 +1,5 @@
 // A local recording of the same procedural fir for browsers without WebGL.
-window.WinterFallback = function (canvas, zone) {
+window.WinterFallback = function (canvas, zone, placeWishes) {
   "use strict";
   const ctx = canvas.getContext("2d", {alpha:false});
   const video = document.createElement("video");
@@ -9,6 +9,8 @@ window.WinterFallback = function (canvas, zone) {
   const plate = document.createElement("canvas");
   plate.width=616; plate.height=880;
   const loopStart=6;
+  const ornaments=window.FirModel?.recordedSpots();
+  let view;
   const ink=plate.getContext("2d");
   const fadeX=ink.createLinearGradient(0,0,plate.width,0);
   const fadeY=ink.createLinearGradient(0,0,0,plate.height);
@@ -31,6 +33,7 @@ window.WinterFallback = function (canvas, zone) {
     h=Math.min(r.height,r.width/.7)*scale; w=h*.7;
     x=(r.left-b.left+r.width/2)*scale-w/2;
     y=(r.top-b.top+r.height/2)*scale-h/2;
+    view={cx:(x+w/2)/scale,cy:(y+h/2-.08*h/7.34)/scale,unit:h/7.34/scale,w:b.width,h:b.height};
     sky=ctx.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,h*.79);
     sky.addColorStop(0,"#153037");sky.addColorStop(.58,"#0b161a");sky.addColorStop(1,"#020609");
     painted=-1;
@@ -72,6 +75,12 @@ window.WinterFallback = function (canvas, zone) {
       if(at===-2)ctx.globalAlpha=Math.max(0,Math.min(1,(time-.81)/1.2));
       ctx.drawImage(plate,x,y,w,h);
       ctx.restore();
+      if(ornaments && placeWishes && camera.zoom>1 && time>=4.7 && (at===-2||at>=4.5)){
+        // Match the actual frame drawn, including a paused or seeking player.
+        const t=at===-2?8:Math.floor(at*24)/24;
+        const angle=1.88+.213*(Math.min(t,6)-.227)+Math.PI/10*Math.max(0,t-6);
+        placeWishes(ornaments,view,camera,t,angle);
+      }
     }
     for(const [a,b,c,d] of snow){
       const px=a*W+8*Math.sin(time*.41+6*b);

@@ -48,6 +48,7 @@
 }
 .mount {
   position:absolute;inset:0;transform-style:preserve-3d;
+  pointer-events:none;
   transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));
   transition:transform .53s ease-out
 }

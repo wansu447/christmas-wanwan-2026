@@ -66,7 +66,38 @@
     return canvas;
   }
 
-  function build({mesh,points},level){
+  function placeOrnaments(rng){
+    const rnd=(a,b)=>a+(b-a)*rng(),positions=[];
+    for(let i=0;i<201;i++){
+      const a=i*2.39996+rnd(-.19,.19);
+      const y=.72+4.73*pow((i+.5)/201,1.47);
+      const size=rnd(.079,.143)*(1-.39*(y/5.65));
+      const p=radial(a,profile(y)*.992+size*.48+rnd(-.029,.036),y);
+      if(positions.some(o=>Math.hypot(...sub(o.p,p))<1.64*(o.size+size)+.105))continue;
+      positions.push({p,size,a});
+    }
+    return positions;
+  }
+
+  // Pick a few well spaced baubles on each face. Branch density changes
+  // the random sequence, so each detail level has its own arrangement.
+  function wishSpots(positions,level){
+    const chosen=[
+      [38,42,47, 59,85,87,75,81,67, 109,113,121],
+      [18,28,45, 63,80,73,61,77,55, 96,110,105],
+      [36,37,41, 65,62,68,59,73,75, 91,99,100]
+    ][level];
+    return chosen.map(i=>{
+      const {p,size,a}=positions[i];
+      const ry=size*(i%8===1?1.52:1);
+      return {p,size,ry,a,drop:ry+.115+size*.36};
+    });
+  }
+  function recordedSpots(){
+    // RNG state immediately before the ornaments in the 616 x 880 film.
+    return wishSpots(placeOrnaments(randomSource(3852119272)),1);
+  }
+  function build({mesh,points,anchors},level){
     const rng=randomSource(242512), rnd=(a,b)=>a+(b-a)*rng(), chance=p=>rng()<p;
     const red=[.91,.028,.055],cranberry=[.57,.012,.037],gold=[1,.68,.21],pearl=[1,.89,.71],pine=[.025,.20,.136];
     const lamps=[[1,.62,.23],[1,.86,.55],[1,.49,.125],[1,.78,.38],[.96,.95,.83]];
@@ -243,15 +274,8 @@
         if(i%28===1) dot(p,.127,gold,5,.67);
       }
     }
-    const positions=[];
-    for(let i=0;i<201;i++){
-      const a=i*2.39996+rnd(-.19,.19);
-      const y=.72+4.73*pow((i+.5)/201,1.47);
-      const size=rnd(.079,.143)*(1-.39*(y/5.65));
-      const p=radial(a,profile(y)*.992+size*.48+rnd(-.029,.036),y);
-      if(positions.some(o=>Math.hypot(...sub(o.p,p))<1.64*(o.size+size)+.105))continue;
-      positions.push({p,size,a});
-    }
+    const positions=placeOrnaments(rng);
+    if(anchors)anchors(wishSpots(positions,level));
     const decorate=(p,s,a,i)=>{
       const color=pick([red,red,cranberry,gold,gold,pearl,pearl,[1,.37,.13]]);
       const elongated=i%8===1,sy=s*(elongated?1.52:1);
@@ -426,5 +450,5 @@
     send("weather");
     return {sprays,ornaments:positions.length,particles:total};
   }
-  window.FirModel={build,needles};
+  window.FirModel={build,needles,recordedSpots};
 })();
