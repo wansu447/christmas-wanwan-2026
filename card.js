@@ -123,7 +123,7 @@
         if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
         if (audioContext.state !== "running") throw new Error("Audio is blocked");
         updateMusicButton();
-        // A short bell at the clasp, followed by the existing music box.
+        // A short bell on the glass, followed by the music box.
         if (unlock && !reduceMotion.matches) {
           const at = audioContext.currentTime + .015;
           masterGain.gain.setValueAtTime(.27, at);
@@ -191,7 +191,7 @@
       makeFallback();
     }
     openGift.disabled=false;
-    hint.textContent="轻触星星开启";
+    hint.textContent="轻触水晶球，点亮圣诞";
   }
   // Pan is measured in world units at 1x. The projection scales about the
   // visual centre of the fir, leaving snow, text and all controls screen-fixed.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#03120d">
+  <meta name="theme-color" content="#050d22">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://snowpost-ww26-d7f3.vqg5p4g8dh.chatgpt.site; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>To：万万 · 圣诞星愿</title>
@@ -11,39 +11,28 @@
   <link rel="icon" href="parcel.svg" type="image/svg+xml">
   <link rel="stylesheet" href="night.css?v=orbit1">
   <link rel="stylesheet" href="wishes.css?v=seal1">
-  <link rel="preload" href="solstice.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="foyer.css?v=seal1">
+  <link rel="preload" href="midnight.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="foyer.css?v=globe1">
   <link rel="stylesheet" href="gift.css?v=3d">
 </head>
 <body>
   <div class="stage" id="stage">
-    <section class="intro" id="intro" aria-label="万万的圣诞礼盒">
-      <div class="velvet" aria-hidden="true"></div>
+    <section class="intro" id="intro" aria-label="万万的圣诞水晶球">
+      <div class="snowfield" aria-hidden="true"></div>
+      <header class="inscription">
+        <span class="occasion" lang="en">Christmas <i></i> 2026</span>
+        <span class="monogram" lang="en">For Wanwan</span>
+        <span class="recipient-name"><i></i>万万亲启<i></i></span>
+      </header>
       <div class="case">
-        <div class="mount" aria-hidden="true">
-          <div class="base"></div>
-          <div class="leaf left">
-            <div class="lid"></div><div class="brass"></div>
-          </div>
-          <div class="leaf right">
-            <div class="lid"></div><div class="brass"></div>
-          </div>
-          <div class="inscription">
-            <span class="occasion" lang="en">Christmas <i></i> 2026</span>
-            <span class="monogram" lang="en">For Wanwan</span>
-            <span class="recipient-name"><i></i>万万亲启<i></i></span>
-          </div>
-          <div class="clasp">
-            <div class="aureole"></div>
-            <div class="setting">
-              <img src="polaris.webp" class="ruby" alt="" draggable="false" fetchpriority="high">
-            </div>
-          </div>
-          <div class="invitation"><span id="intro-hint">正在准备</span></div>
-        </div>
-        <button id="open-gift" class="open-case" type="button" disabled aria-label="轻触星星，打开万万的圣诞礼盒"></button>
+        <div class="ice" aria-hidden="true"></div>
+        <div class="reflection" aria-hidden="true"></div>
+        <img src="midnight.webp" class="globe" width="1254" height="1254" alt="雪村的灯火下，两只金鹿在星光里相遇" draggable="false" fetchpriority="high">
       </div>
       <canvas class="glints" id="glints" aria-hidden="true"></canvas>
+      <button id="open-gift" class="open-case" type="button" disabled aria-label="轻触水晶球，点亮万万的圣诞树">
+        <span class="invitation"><i></i><span id="intro-hint">正在准备</span><i></i></span>
+      </button>
     </section>
     <main class="scene" id="scene" aria-hidden="true" data-zoom="1">
       <canvas id="tree" role="img" aria-label="圣诞树在全景下自动旋转。双指或滚轮缩放，左右拖动旋转，上下拖动看细节。轻点带信封的挂球阅读祝福，双击恢复全景。"></canvas>
@@ -184,7 +173,7 @@
   <script defer src="winter.js?v=seal1"></script>
   <script defer src="winter-fallback.js?v=orbit1"></script>
   <script defer src="wishes.js?v=seal1"></script>
-  <script defer src="foyer.js"></script>
-  <script defer src="card.js?v=orbit1"></script>
+  <script defer src="foyer.js?v=globe1"></script>
+  <script defer src="card.js?v=globe1"></script>
 </body>
 </html>
