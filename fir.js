@@ -448,6 +448,31 @@
     for(let i=0;i<95;i++)dot([rnd(-1,1),rng(),rng()],rnd(.07,.32),chance(.72)?gold:[.4,.67,.89],10,rnd(.07,.4));
     for(let i=0;i<360;i++)dot([rng(),rng(),rng()],rnd(.012,.06),pick(lamps),15,rng());
     send("weather");
+
+    // Independent particle buffers. Distances follow the same units as
+    // the branches. A separate pass leaves the existing bulbs and wires
+    // intact, and lets slow GPUs reduce the moving dust first.
+    const fire=[[1,.54,.12],[1,.72,.27],[1,.85,.5],[1,.96,.76],[1,.68,.23]];
+    const ice=[[.52,.79,1],[.79,.92,1],[.93,.97,1]];
+    function stream(name,kind,counts,scale,blue,flare){
+      const n=counts[level];
+      for(let i=0;i<n;i++){
+        const mode=i%flare===0?1:i%43===6?2:0;
+        const size=mode===1?rnd(.13,.37):mode===2?rnd(.093,.27):(.011+.042*pow(rng(),1.65))*scale;
+        dot([rng(),rng(),rng()],size,pick(chance(blue)?ice:fire),kind,rnd(.28,1),mode);
+      }
+      send(name);
+    }
+    stream("orbit",0,[5200,10700,16200],.94,.17,56);
+    stream("cascade",1,[2300,4850,7200],1.1,.34,31);
+    stream("drift",2,[2850,5900,8900],.93,.14,51);
+    stream("veil",3,[4200,6700,16200],.86,.31,73);
+    for(let i=0;i<[205,375,660][level];i++){
+      const flake=i%8===0;
+      dot([rng(),rng(),rng()],flake?rnd(.115,.32):rnd(.085,.31),
+        pick(chance(flake?.75:.45)?ice:fire),4,rnd(.41,1),flake?3:1);
+    }
+    send("crystals");
     return {sprays,ornaments:positions.length,particles:total};
   }
   window.FirModel={build,needles,recordedSpots};

@@ -4,6 +4,8 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const ctx = canvas.getContext("2d", {alpha:false});
   const video = document.createElement("video");
   const poster = new Image();
+  const forest = new Image();
+  const filmUrl = "winter-loop.mp4?v=stardust1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
@@ -16,8 +18,8 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const fadeY=ink.createLinearGradient(0,0,0,plate.height);
   for(const g of [fadeX,fadeY]){
     g.addColorStop(0,"transparent");
-    g.addColorStop(g===fadeX?.064:.025,"black");
-    g.addColorStop(g===fadeX?.936:.976,"black");
+    g.addColorStop(g===fadeX?.106:.036,"black");
+    g.addColorStop(g===fadeX?.894:.964,"black");
     g.addColorStop(1,"transparent");
   }
   const snow=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
@@ -35,13 +37,18 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     y=(r.top-b.top+r.height/2)*scale-h/2;
     view={cx:(x+w/2)/scale,cy:(y+h/2-.08*h/7.34)/scale,unit:h/7.34/scale,w:b.width,h:b.height};
     sky=ctx.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,h*.79);
-    sky.addColorStop(0,"#153037");sky.addColorStop(.58,"#0b161a");sky.addColorStop(1,"#020609");
+    sky.addColorStop(0,"#122342");sky.addColorStop(.58,"#091327");sky.addColorStop(1,"#020719");
     painted=-1;
   }
   function draw(){
     if(!sky)return;
     const W=canvas.width,H=canvas.height;
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    if(forest.naturalWidth){
+      ctx.globalAlpha=.42/camera.zoom;
+      ctx.drawImage(forest,0,0,W,H);
+      ctx.globalAlpha=1;
+    }
     // If WebGL was lost while inspecting the tree, never replace a finished
     // tree with the black first frame while the player waits for its seek.
     const behind=time>4.68&&video.currentTime<4.51;
@@ -103,7 +110,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   function play(){
     active=true;
     if(!wantsMotion||video.error)return;
-    if(!video.src)video.src="winter-loop.mp4?v=pine1";
+    if(!video.src)video.src=filmUrl;
     const starting=video.play();
     if(starting)starting.then(()=>{denied=false}).catch(e=>{
       if(e.name!=="AbortError"){denied=true;note.hidden=true;draw()}
@@ -149,14 +156,16 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     if(Math.abs(delta)>.003 && t>=4.7){
       pendingTurn+=delta;
       lastManual=manual;
-      if(!video.src)video.src="winter-loop.mp4?v=pine1";
+      if(!video.src)video.src=filmUrl;
       applyTurn();
     }else if(now-painted<30 && painted>=0 && !reduced.matches&&lens.zoom===1)return;
     painted=now;draw();
   }
   resize();
+  forest.onload=draw;
+  forest.src="alpine.webp";
   poster.onload=draw;
-  poster.src="fir.webp?v=pine1";
+  poster.src="fir.webp?v=stardust1";
   video.muted=video.defaultMuted=video.playsInline=true;
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");
@@ -180,6 +189,6 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     applyTurn();
   });
   video.addEventListener("error",()=>{note.hidden=true;draw()});
-  if(!reduced.matches)video.src="winter-loop.mp4?v=pine1";
+  if(!reduced.matches)video.src=filmUrl;
   return {resize,play,pause,render,reset};
 };

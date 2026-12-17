@@ -32,6 +32,7 @@ attribute vec2 vert;
 void main(){gl_Position=vec4(vert,.99,1.);}
 `;
 const backgroundFrag=common+`
+uniform sampler2D forest;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
   vec2 uv=vec2(gl_FragCoord.x,frame.y-gl_FragCoord.y);
@@ -41,22 +42,31 @@ void main(){
   float t=clock.x;
   float d=length(q*vec2(.61,.34));
   float l=exp(-abs(x)*.52);
-  vec3 color=vec3(.007,.024,.037)+vec3(.018,.086,.108)*exp(-d*d*.68);
-  color+=vec3(.019,.035,.047)*exp(-distance(q,vec2(1.1,1.38))*.65);
+  // The same night as the globe. On narrow screens sample each edge of
+  // the photograph separately so that the forest still frames the fir.
+  vec2 screen=uv/frame.xy;
+  float edge=abs(2.*screen.x-1.);
+  float width=clamp(.78*frame.x/frame.y,.54,1.);
+  float side=step(.5,screen.x);
+  vec2 st=vec2(side+(screen.x-side)*width,.022+screen.y*.946);
+  float distanceFog=(.18+.3*smoothstep(.23,1.,edge))*smoothstep(.0,.39,edge);
+  vec3 color=texture2D(forest,st).rgb*distanceFog*(1.-.61*smoothstep(1.,2.1,zoom));
+  color+=vec3(.004,.017,.049)+vec3(.005,.065,.124)*exp(-d*d*.68);
+  color+=vec3(.009,.031,.075)*exp(-distance(q,vec2(1.1,1.38))*.65);
   float haze=exp(-abs(y+.58)*.7-x*x*.096);
-  color+=vec3(.025,.047,.043)*haze;
+  color+=vec3(.015,.039,.065)*haze;
   float crown=clock.w;
   float h=exp(-length(q-vec2(0.,3.19))*.86);
   color+=vec3(.16,.08,.014)*h*crown;
   float growth=smoothstep(-1.06,.84,clock.y);
-  color+=vec3(.125,.057,.013)*exp(-.57*length(vec2(x,y+1.17)))*growth;
+  color+=vec3(.089,.045,.01)*exp(-.57*length(vec2(x,y+1.17)))*growth;
   // Reflected fairy lights on a dark sweep with a feathered contact shadow.
   float floorD=length(vec2(x,(y+2.92)*5.4));
   float floorMask=exp(-floorD*floorD*.087);
   float halo=exp(-pow(abs(floorD-2.36),2.)*.94);
   color+=vec3(.305,.256,.17)*floorMask*growth;
   color+=vec3(.25,.117,.033)*halo*floorMask*growth;
-  color+=vec3(.035,.07,.086)*smoothstep(2.46,3.42,-y)*exp(-abs(y+3.55)*1.98)*l;
+  color+=vec3(.059,.122,.217)*smoothstep(2.46,3.42,-y)*exp(-abs(y+3.55)*1.98)*(.36+.64*l);
   float shadow=1.-.91*exp(-floorD*floorD*.67);
   color*=mix(1.,shadow,growth);
   // The first point of light expands into the crown.
@@ -71,6 +81,7 @@ void main(){
   float r=length(star);
   float ray=pow(max(0.,.5+.5*cos(14.*atan(star.y,star.x)+.32*t)),10.);
   color+=vec3(.7,.36,.052)*crown*(.74+.10*sin(2.75*t)+.88*bell((t-4.39)*6.))*(exp(-r*3.55)+.105*ray*exp(-r*1.7));
+  color+=vec3(.19,.115,.044)*crown*pow(max(0.,cos(atan(star.y,star.x)*4.+.22*t)),16.)*exp(-1.95*r);
   color+=(hash(gl_FragCoord.xy)-.5)*.008;
   gl_FragColor=vec4(color,1.);
 }
@@ -417,6 +428,144 @@ void main(){
 `;
 
 
+// Moving stardust shares the fir's projection and depth buffer. Relative
+// phases are based on elapsed time, so no particles have to be respawned.
+const flightVert=common+`
+attribute vec4 datum,hue;
+attribute vec2 seed;
+varying vec4 tint;
+varying vec2 shape;
+void main(){
+  vec3 p=datum.xyz;
+  float t=clock.x,k=hue.w,mode=seed.y;
+  float base=frame.z/zoom;
+  float size=datum.w*base;
+  float detail=smoothstep(1.,2.36,zoom);
+  float alpha=seed.x;
+  float phase=TAU*fract(113.7*p.x+18.2*p.y+32.53*p.z);
+  float flicker=.5+.5*sin(phase+t*(1.83+p.z*2.3));
+  float pulse=.5+.5*sin(phase*4.+t*3.4);
+  vec3 world=vec3(0.);
+  if(k==0.){
+    // Two filaments with a gauzy outer edge. Gold pulses run up the helix.
+    float u=fract(p.x+t*.073);
+    float strand=step(.67,p.y);
+    float a=TAU*(2.16*u-.054*t)+.51+.27*sin(6.*u+t*.62)+clock.z*.21;
+    float r=.18+2.66*pow(1.-u,.84)+.36*sin(3.14*u);
+    float spread=(.018+.265*pow(p.z,3.))*(1.-.62*u);
+    float sway=phase+t*.83;
+    float line=strand*.115*sin(23.*u-t*1.2);
+    float depth=r+spread*cos(sway)+line;
+    float rise=.14+5.91*u+spread*1.34*sin(sway)+line+.09*sin(11.*u+1.21*t);
+    world=vec3(depth*sin(a),rise,depth*cos(a));
+    float crest=pow(.5+.5*cos(TAU*(u*3.-.21*t)),10.);
+    float front=smoothstep(-.14,.6,cos(a));
+    float visible=mix(1.,.22,front*(1.-smoothstep(.4,.93,abs(sin(a)))));
+    alpha*=visible*(.5+.96*crest)*smoothstep(0.,.092,u)*(1.-smoothstep(.87,1.,u));
+    alpha*=smoothstep(-.62,.33,clock.y-rise);
+    size*=1.12+.45*crest;
+  }else if(k==1.){
+    // Small showers peel away from the star in changing directions.
+    // A group of neighbours shares a release time, speed and azimuth.
+    float id=floor(128.*p.y);
+    float a=id*2.39996+.21*t;
+    float head=fract(t*(.205+.057*fract(.418*id))+fract(id*.618));
+    float tail=p.x*p.x*.203;
+    float age=max(0.,head-tail);
+    float r=(.11+age*(3.47-age*.78))*(.76+.46*fract(id*.284));
+    float s=(.021+.28*tail+.14*age)*p.z;
+    float fall=6.04+age*(1.19+1.28*fract(id*.173)-8.12*age);
+    a+=.51*age+.09*sin(t*.71+id);
+    world=vec3(sin(a)*r+s*cos(phase),fall+s*sin(phase),cos(a)*r);
+    alpha*=smoothstep(4.12,4.94,t)*smoothstep(.04,.21,age)*(1.-smoothstep(.72,1.,head));
+    alpha*=(1.-3.99*tail)*(.53+.78*abs(sin(a)));
+    if(cos(a)>0.)alpha*=mix(.21,1.,smoothstep(.32,.81,abs(sin(a))));
+    size*=1.39-tail*2.;
+  }else if(k==2.){
+    // Light reflected in the snow curls around the gifts at ground level.
+    float a=TAU*(p.x+.037*t);
+    float w=sin(2.*a-t*.59+.53*sin(2.1*t+a));
+    float outward=fract(p.y+.054*t);
+    float r=2.46+.34*w+outward*outward*2.04+.053*cos(phase+t);
+    float lift=p.z*p.z*p.z*(.03+outward*.46)*(.5+.5*sin(a*3.+t+phase));
+    world=vec3(sin(a)*r,.035+.087*(w+1.)+lift,cos(a)*r);
+    alpha*=smoothstep(1.12,2.31,t)*(.25+.9*flicker)*(1.-smoothstep(.4,1.,outward));
+    alpha*=.24+.76*smoothstep(.0,.1,outward);
+    size*=1.09;
+  }else if(k==3.){
+    // Behind the branches, two long windblown banks cross the clearing.
+    float x=fract(p.x+t*.027)*2.-1.;
+    float width=frame.x/frame.y;
+    float tall=smoothstep(.62,1.65,width);
+    float side=step(.63,p.z);
+    float drift=.09*sin(4.7*x+t*.45)+.064*sin(7.9*x-t*.44+side);
+    float y=-.52+(.57+.18*side)*x*x+drift+.23*side;
+    float spread=(p.y-.5)*(.06+.51*pow(fract(p.z*3.6),1.63));
+    y+=spread+.049*sin(phase+t*.81);
+    gl_Position=vec4(x,y,.74,1.);
+    alpha*=smoothstep(1.41,3.16,t)*(.28+.62*tall)*smoothstep(.05,.73,abs(x));
+    alpha*=.62+.93*pow(flicker,4.);
+    size*=1.12;
+  }else{
+    // The nearest tumbling crystals fall at a constant screen scale.
+    float v=fract(p.y-t*(.018+.047*p.z));
+    float x=2.*p.x-1.+.077*sin(t*.63+phase+v*3.);
+    gl_Position=vec4(x,v*2.-1.,-.97,1.);
+    alpha*=smoothstep(0.,.13,v)*(1.-smoothstep(.88,1.,v));
+    alpha*=mix(.21,1.,smoothstep(.27,.92,abs(x)))*smoothstep(.45,1.85,t);
+    if(mode==3.)alpha*=.72;
+  }
+  if(k<3.)gl_Position=project(world);
+  vec2 clip=gl_Position.xy;
+  float heading=smoothstep(.57,.75,clip.y)*(1.-smoothstep(.27,.65,abs(clip.x)));
+  alpha*=1.-.94*heading;
+  alpha*=1.-.69*smoothstep(.69,.91,-clip.y);
+  alpha*=1.-(k==4.?.67:.89)*detail;
+  if(mode==1.)alpha*=.045+1.18*pow(pulse,10.);
+  else if(mode==2.)alpha*=.22+.32*flicker;
+  else alpha*=.3+.91*flicker;
+  if(touch.w<1.5){
+    float dist=length((clip-touch.yz)*frame.xy)*.5/base;
+    float wave=bell(3.66*(dist-2.17*touch.w))*(1.-smoothstep(.21,1.46,touch.w));
+    alpha*=1.+1.8*wave;
+    size*=1.+.62*wave;
+  }
+  float diameter=max(1.24,size);
+  gl_PointSize=min(136.,diameter);
+  tint=vec4(hue.rgb,alpha*min(1.,size/diameter));
+  shape=vec2(mode,phase+t*(.18+p.z*.42));
+  if(alpha<.012){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;}
+}
+`;
+const flightFrag=`
+precision mediump float;
+varying vec4 tint;
+varying vec2 shape;
+void main(){
+  vec2 q=gl_PointCoord*2.-1.;
+  float r=dot(q,q);
+  if(r>1.)discard;
+  float a;
+  if(shape.x<.5){
+    a=(1.-r)*(1.-r*.86);
+  }else if(shape.x<1.5){
+    vec2 v=abs(q);
+    float ray=exp(-v.x*34.)+exp(-v.y*39.);
+    a=.46*exp(-r*12.)+ray*pow(1.-r,2.5)+.25*exp(-39.*abs(v.x-v.y)-5.*r);
+  }else if(shape.x<2.5){
+    a=pow(1.-r,3.)/(1.+r*7.);
+  }else{
+    // Six-fold symmetry, with forked tips and an ice-blue core.
+    float theta=mod(atan(q.y,q.x)+shape.y+.523599,1.047198)-.523599;
+    vec2 v=sqrt(r)*vec2(cos(theta),abs(sin(theta)));
+    float forks=min(abs(v.x-v.y-.47),abs(v.x-v.y-.24));
+    float d=min(v.y,max(forks*.71,v.y-.21));
+    a=(1.-smoothstep(.027,.103,d))*(1.-smoothstep(.65,.96,r))+.42*exp(-r*9.);
+  }
+  gl_FragColor=vec4(tint.rgb*(tint.a*a),1.);
+}
+`;
+
 function createRenderer(canvas,zone,placeWishes){
   const narrow=Math.min(innerHeight,innerWidth)<650;
   const cores=navigator.hardwareConcurrency||6;
@@ -442,6 +591,7 @@ function createRenderer(canvas,zone,placeWishes){
   const bg=compile(backgroundVert,backgroundFrag,["vert"]);
   const tree=compile(solidVert,solidFrag,["point","normal","paint","info","pivot","arrival"]);
   const dust=compile(spriteVert,spriteFrag,["datum","hue","seed"]);
+  const flight=compile(flightVert,flightFrag,["datum","hue","seed"]);
   function buffer(data,type=gl.ARRAY_BUFFER){
     const b=gl.createBuffer();
     gl.bindBuffer(type,b);gl.bufferData(type,data,gl.STATIC_DRAW);
@@ -455,6 +605,24 @@ function createRenderer(canvas,zone,placeWishes){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,FirModel.needles());
   gl.generateMipmap(gl.TEXTURE_2D);
+  const landscape=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D,landscape);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+  const forest=new Image();
+  forest.onload=()=>{
+    if(gl.isContextLost())return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,forest);
+    gl.activeTexture(gl.TEXTURE0);
+  };
+  forest.src="alpine.webp";
+  gl.useProgram(bg.program);
+  gl.uniform1i(gl.getUniformLocation(bg.program,"forest"),1);
+  gl.activeTexture(gl.TEXTURE0);
   const blocks=[],shadows=[],layers={};
   let ornaments;
   const stats=FirModel.build({
@@ -497,14 +665,25 @@ function createRenderer(canvas,zone,placeWishes){
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,off*4);
   }
-  function drawLayer(name){
+  function drawLayer(name,fraction=1){
     const layer=layers[name];
     gl.bindBuffer(gl.ARRAY_BUFFER,layer.buffer);
     attribute(0,4,10,0);attribute(1,4,10,4);attribute(2,2,10,8);
-    gl.drawArrays(gl.POINTS,0,layer.count);
+    gl.drawArrays(gl.POINTS,0,Math.ceil(layer.count*fraction));
   }
   function render(t,angle,hit,now,manual,lens){
     camera=lens||{zoom:1,x:0,y:0};
+    // Resize before clearing: resizing after a draw discards that frame.
+    if(now && t>2 && scale>.62){
+      const dt=now-last;
+      if(dt>4&&dt<500) frameTimes.push(dt);
+      last=now;
+      if(frameTimes.length>40){
+        frameTimes.sort((a,b)=>a-b);
+        if(frameTimes[20]>43){scale*=.78;resize()}
+        frameTimes=[];
+      }
+    }
     if(!aspect.length)resize();
     gl.depthMask(true); gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -532,20 +711,19 @@ function createRenderer(canvas,zone,placeWishes){
     gl.enable(gl.BLEND); gl.depthMask(false);
     bind(dust,t,angle,hit);
     drawLayer("floor");drawLayer("air");drawLayer("tree");drawLayer("trail");
+    bind(flight,t,angle,hit);
+    if(t>1.12){
+      drawLayer("drift",scale);
+      drawLayer("orbit",scale);
+      drawLayer("veil",scale);
+    }
+    if(t>4.12)drawLayer("cascade",scale);
     gl.disable(gl.DEPTH_TEST);
+    if(t>.45)drawLayer("crystals",scale);
+    bind(dust,t,angle,hit);
     drawLayer("weather");
     gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(1);
     if(placeWishes && camera.zoom>1 && t>=4.7)placeWishes(ornaments,view,camera,t,angle);
-    if(now && t>2 && scale>.62){
-      const dt=now-last;
-      if(dt>4&&dt<500) frameTimes.push(dt);
-      last=now;
-      if(frameTimes.length>40){
-        frameTimes.sort((a,b)=>a-b);
-        if(frameTimes[20]>43){scale*=.78;resize()}
-        frameTimes=[];
-      }
-    }
   }
   return {render,resize,stats};
 }
