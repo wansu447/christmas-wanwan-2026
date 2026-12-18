@@ -108,6 +108,11 @@
   border-radius:3em;transition:color .25s
 }
 .invitation i{width:1.99em}
+@media(min-height:1150px) and (min-aspect-ratio:5/6) and (max-aspect-ratio:21/10){
+  .occasion{font-size:1.42dvh}
+  .recipient-name{font-size:2.15dvh}
+  .invitation{font-size:1.88dvh}
+}
 .invitation i::before{background:#ffe6a6;box-shadow:0 0 6px #ffd09688}
 .open-case:focus-visible .invitation{outline:1px solid #efc785;outline-offset:2px}
 .stage:not(.open) .open-case:enabled .invitation{animation:invite 2.6s ease-in-out infinite alternate}

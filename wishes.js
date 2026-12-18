@@ -67,6 +67,7 @@ window.WinterWishes = function (scene) {
     const {cx,cy,unit,w,h}=view;
     const c=cos(angle),s=sin(angle);
     const ox=cx+unit*lens.x,oy=cy+unit*lens.y;
+    const margin=w>=1100&&h>=1100?Math.max(56,.058*h):56;
     let nearest=null, best=Infinity;
     for(let i=0;i<spots.length;i++){
       const pin=pins[i],el=pin.el;
@@ -81,7 +82,7 @@ window.WinterWishes = function (scene) {
       const x=ox+(px*c+p[2]*s)*scale;
       const y=oy+(z*sin(tilt)-py*cos(tilt))*scale;
       const rx=Math.max(15,size*scale+5),rY=Math.max(15,ry*scale+5);
-      if(x<rx+4 || x>w-rx-9 || y<56+rY || y>h-77-rY || (x>w-78 && y>h-138-rY)){
+      if(x<rx+4 || x>w-rx-9 || y<margin+rY || y>h-12-rY || (x>w-margin-22 && y>h-2*margin-26-rY)){
         if(!el.hidden)el.hidden=true;
         continue;
       }

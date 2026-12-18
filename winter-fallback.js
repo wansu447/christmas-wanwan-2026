@@ -5,11 +5,11 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const video = document.createElement("video");
   const poster = new Image();
   const forest = new Image();
-  const filmUrl = "winter-loop.mp4?v=stardust1";
+  const filmUrl = "winter-loop.mp4?v=noel4k1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
-  plate.width=616; plate.height=880;
+  plate.width=1078; plate.height=1540;
   const loopStart=6;
   const ornaments=window.FirModel?.recordedSpots();
   let view;
@@ -29,7 +29,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   function resize(){
     const b=canvas.getBoundingClientRect(), r=zone.getBoundingClientRect();
     if(!b.width||!b.height)return;
-    const scale=Math.min(1.6,devicePixelRatio||1,Math.sqrt(1100000/(b.width*b.height)));
+    const scale=Math.min(2.5,devicePixelRatio||1,Math.sqrt(2480000/(b.width*b.height)));
     canvas.width=Math.round(b.width*scale);
     canvas.height=Math.round(b.height*scale);
     h=Math.min(r.height,r.width/.7)*scale; w=h*.7;
@@ -165,7 +165,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   forest.onload=draw;
   forest.src="alpine.webp";
   poster.onload=draw;
-  poster.src="fir.webp?v=stardust1";
+  poster.src="fir.webp?v=noel4k1";
   video.muted=video.defaultMuted=video.playsInline=true;
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");

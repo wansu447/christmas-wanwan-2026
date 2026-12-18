@@ -25,19 +25,18 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 .year i::after {content:"";width:4px;height:4px;position:absolute;right:1px;top:-1.5px;background:#ffe4ad;transform:rotate(45deg)}
 .year i:last-child{transform:scaleX(-1)}
 @keyframes dedicate {from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-.present-slot {position:absolute;bottom:calc(var(--bottom) + clamp(1px,1.4svh,19px));left:0;right:0;display:grid;place-items:center;pointer-events:none;height:54px}
-#present[hidden],#letter:not([open]),#letter [hidden]{display:none!important}
-#present {position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:36px;border:1px solid #ffe9b9;pointer-events:auto;min-height:52px;gap:11px;padding:11px 30px;letter-spacing:.12em;font:700 1.05rem/1.4 "Songti SC","STSong","SimSun",serif;color:#502706;background:linear-gradient(150deg,#ffefc6,#f3c67e 50%,#ffebba);box-shadow:0 0 23px #ebad4a43,inset 0 0 0 3px #94571d29,inset 0 1px 4px #fff4cb,0 4px 18px #170e0880}
-#present::after {content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(115deg,transparent 37%,#fffffc6e,transparent 62%);transform:translateX(-105%);animation:shine 5s 1s ease-in-out infinite}
-#present:not([hidden]) {animation:gift-arrives .81s cubic-bezier(.16,.86,.31,1.19) both}
-#present:hover {filter:brightness(1.08)}
-#present:active {scale:.97}
-#present svg {margin-left:-4px}
-.drag-note{position:absolute;color:#f5ddb1;opacity:0;font-size:.9rem;letter-spacing:.16em;text-shadow:0 1px 4px #020916}
-.open .drag-note {animation:hint 3.05s 4.45s both}
-@keyframes shine {0%{transform:translateX(-105%)}35%,100%{transform:translateX(105%)}}
-@keyframes hint{0%,100%{opacity:0}25%,75%{opacity:.83}}
-@keyframes gift-arrives {from{opacity:0;transform:translateY(20px) scale(.81)}to{opacity:1;transform:none}}
+.drag-note{
+  position:absolute;z-index:1;pointer-events:none;bottom:var(--tool-bottom);
+  height:var(--tool);left:0;right:0;display:flex;align-items:center;justify-content:center;
+  gap:1em;color:#ffe9bc;opacity:0;white-space:nowrap;
+  font:500 clamp(14px,1.85svh,23px)/1.5 "Songti SC","STSong","SimSun",serif;
+  letter-spacing:.16em;text-shadow:0 1px 4px #020916,0 0 16px #051021;
+  transition:opacity 1.1s ease
+}
+.drag-note i{width:min(5vw,3.5em);height:1px;position:relative;background:linear-gradient(90deg,transparent,#ebc280b3)}
+.drag-note i::after{content:"";position:absolute;right:-.21em;top:50%;transform:translateY(-50%);width:.56em;height:.86em;background:#ffe6ab;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.drag-note i:last-child{transform:scaleX(-1)}
+.view-ready:not(.closeup) .drag-note{opacity:.89}
 @media(max-width:540px) {
   .greeting {font-size:min(11.9vw,7.3svh)}
   .dedication{top:calc(var(--top) + 6px)}
@@ -47,20 +46,17 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
   .dedication{height:85px}
   .greeting{font-size:min(11.65vw,7.5svh)}
   #tree-frame{top:calc(var(--top) + 86px);bottom:calc(var(--bottom) + 56px)}
-  #present{min-height:46px;padding:8px 23px}
-  .present-slot{bottom:var(--bottom);height:46px}
   .scene .switch{height:38px;width:38px}
 }
 @media(orientation:landscape) and (max-height:540px){
   #tree-frame{inset:6px 43% 9px 0}
-  .dedication,.present-slot{left:52%;right:3%}
+  .dedication,.drag-note{left:52%;right:3%}
   .dedication{top:28%;height:30%}
   .greeting{font-size:clamp(30px,5.3vw,59px)}
-  .present-slot{top:65%;bottom:auto}
-  #present{min-height:42px;font-size:.96rem}
+  .drag-note{top:65%;bottom:auto;font-size:clamp(12px,2.1vw,15px);letter-spacing:.06em}
+  .drag-note i{display:none}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}.drag-note{display:none}}
-/* Keep the glass controls outside the gift target, even on narrow phones. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}}
 .scene {
   --tool:42px;
   --gutter:max(14px,env(safe-area-inset-right));
@@ -93,29 +89,59 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 .scene .dedication{filter:opacity(calc(1 - var(--detail,0)))}
 .scene.closeup .drag-note{visibility:hidden}
 .scene.closeup #zoom-reset,.scene.closeup #zoom-out {opacity:var(--detail,0)}
-.scene.closeup .present-slot{filter:drop-shadow(0 1px 9px #170900cc)}
 .scene::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(#01090763,transparent 13%,transparent 82%,#01090777);z-index:0;opacity:var(--detail,0)
 }
-.present-slot{z-index:1}
 @media(max-height:680px){
   .scene {--tool:38px;--tool-bottom:calc(var(--bottom) + 4px)}
+}
+@media(max-width:414px){
+  .drag-note{gap:.78em;font-size:clamp(13px,3.75vw,15px);letter-spacing:.1em}
+  .drag-note i{width:1.25em}
 }
 @media(max-width:355px) {
   .scene{--tool:38px;--gutter:9px}
   #spin{left:9px}
-  #present{padding-inline:15px;gap:7px;letter-spacing:.04em;font-size:.95rem}
-  .drag-note{font-size:13px;letter-spacing:.07em}
+  .drag-note{font-size:13px;letter-spacing:.07em;gap:.65em}
+  .drag-note i{width:.7em}
   #zoom-reset{padding-inline:10px}
 }
+@media(max-width:337px){.drag-note i{display:none}}
 @media(orientation:landscape) and (max-height:540px){
-  .closeup .present-slot {top:auto;bottom:var(--bottom);left:0;right:0}
   .scene {--gutter:max(12px,env(safe-area-inset-right))}
   #zoom-value {font-size:15px}
 }
 @media(orientation:landscape) and (max-height:540px) and (min-width:610px){
   #zoom-reset {left:calc(max(14px,env(safe-area-inset-left)) + 48px);transform:none}
-  .closeup .present-slot {left:auto;right:calc(var(--gutter) + 56px)}
 }
 @media(prefers-reduced-motion:reduce){.view-tools,.view-tools button{transition:none}}
+
+
+/* Let the inscription, interface and framing scale together on big screens. */
+@media(min-height:1100px) and (min-width:1100px){
+  :root{--top:clamp(16px,1.5svh,42px);--bottom:var(--top)}
+  .scene{--tool:clamp(46px,4svh,78px);--gutter:var(--top);--tool-bottom:calc(var(--bottom) + .75svh)}
+  #tree-frame{inset:calc(var(--top) + 14.6svh) 0 calc(var(--bottom) + 7.8svh)}
+  .dedication{height:14.2svh}
+  .greeting{font-size:min(7.75svh,11vw)}
+  .dedication p{font-size:1.93svh}
+  .year{font-size:1.37svh;gap:1.18em}
+  .year i{width:3.65em}
+  .year i::after{width:.34em;height:.34em;top:-.17em}
+  .drag-note{font-size:1.55svh}
+  .scene .switch{width:var(--tool);height:var(--tool)}
+  #replay,#spin{left:var(--gutter)}
+  #music-toggle{right:var(--gutter)}
+  .switch svg,.view-tools svg{width:calc(var(--tool)*.5);height:calc(var(--tool)*.5)}
+  #zoom-reset{font-size:1.45svh;padding:0 1em;gap:.7em}
+  #zoom-value{font-size:1.6svh;padding-right:.5em}
+  #zoom-reset svg{width:1.6svh;height:1.6svh}
+}
+@supports (-webkit-background-clip:text){
+  .greeting{
+    background:linear-gradient(174deg,#f3c37e 6%,#fff6dc 34%,#f7d698 57%,#ffedbc 84%,#dfae6e);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    padding-inline:.25em;text-shadow:0 0 23px #ffb45836
+  }
+}

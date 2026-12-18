@@ -18,10 +18,12 @@
 
   // Painted sprigs are distributed along individual limbs in several planes.
   // The four tiles differ in their branching, needle length and snow coverage.
-  function needles(){
+  function needles(level){
     const canvas=document.createElement("canvas");
-    canvas.width=canvas.height=1024;
+    const factor=level>0?2:1;
+    canvas.width=canvas.height=1024*factor;
     const c=canvas.getContext("2d"), rng=randomSource(9268);
+    c.scale(factor,factor);
     function stroke(x,y,X,Y,w,col){
       c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);
       c.lineWidth=w;c.strokeStyle=col;c.stroke();
@@ -29,7 +31,7 @@
     function sprout(x,y,X,Y,width,tint,ice,thin){
       const dx=X-x,dy=Y-y,L=Math.hypot(dx,dy),bx=-dy/L,by=dx/L;
       stroke(x,y,X,Y,thin?3:6,"#345043");
-      const n=Math.floor(L*(thin?.52:.75));
+      const n=Math.floor(L*(thin?.62:.86));
       for(let i=0;i<n;i++){
         const t=i/n;
         const sx=x+dx*t,sy=y+dy*t;
@@ -42,8 +44,12 @@
         const frosted=ice*(.5+.6*rng())*(.6+t);
         const v=light*142;
         const color="rgb("+(v*.36+frosted*160)+","+(v*1.02+frosted*155)+","+(v*.69+frosted*174)+")";
-        stroke(sx,sy,ex,ey,1.6+rng()*2.05,color);
-        if(rng()<.38+ice*.8) stroke((sx+ex)*.5,(sy+ey)*.5,ex,ey,.9+rng()*1.26,
+        const thick=1.52+rng()*1.82;
+        // Taper the final third of each needle to pick up a sliver of frost.
+        const mx=sx*.32+ex*.68,my=sy*.32+ey*.68;
+        stroke(sx,sy,mx,my,thick,color);
+        stroke(mx,my,ex,ey,thick*.58,color);
+        if(rng()<.38+ice*.8) stroke((sx+ex)*.5,(sy+ey)*.5,ex,ey,.64+rng()*.93,
           "rgba(220,241,218,"+(.13+.22*rng()+ice*.4)+")");
       }
     }
@@ -51,7 +57,7 @@
     for(let k=0;k<4;k++){
       c.save();c.translate((k%2)*512,Math.floor(k/2)*512);
       c.beginPath();c.rect(2,2,508,508);c.clip();
-      const frost=[0,.05,.14,.32][k], tilt=(rng()-.5)*44;
+      const frost=[0,.045,.14,.295][k], tilt=(rng()-.5)*44;
       stroke(256,494,256+tilt,53,8,"#40301d");
       for(let i=0;i<22;i++){
         const u=i/23, sign=i%2?-1:1;
@@ -275,7 +281,8 @@
       }
     }
     const positions=placeOrnaments(rng);
-    if(anchors)anchors(wishSpots(positions,level));
+    const keepsakes=wishSpots(positions,level);
+    if(anchors)anchors(keepsakes);
     const decorate=(p,s,a,i)=>{
       const color=pick([red,red,cranberry,gold,gold,pearl,pearl,[1,.37,.13]]);
       const elongated=i%8===1,sy=s*(elongated?1.52:1);
@@ -321,7 +328,18 @@
           tail=q;
         }
       }else rod(cap,add(cap,[0,.046,0]),.004,.004,gold,3,4);
-      ellipsoid(p,[s,sy,s],color,i%5===3?7:i%6===2?6:4,level===0?16:24,level===0?10:16);
+      const special=keepsakes.some(note=>note.p===p);
+      const enamel=special?(i%2?cranberry:[.018,.31,.28]):color;
+      const material=special?13:i%5===3?7:i%6===2?6:4;
+      // Keep the silhouette smooth even for a full-screen ornament.
+      ellipsoid(p,[s,sy,s],enamel,material,[18,32,44][level],[12,22,30][level]);
+      if(special&&level>0){
+        // Small gold ferrules and the beaded edge of a pressed metal cap.
+        for(let j=0;j<10;j++){
+          const bead=add(cap,radial(j*TAU/10,s*.20,.001));
+          ellipsoid(bead,[s*.052,s*.075,s*.052],gold,3,6,4);
+        }
+      }
       if(elongated)ellipsoid(add(p,[0,-sy,0]),[s*.25,.045,s*.25],gold,3,7,5);
       if(i%3===1)dot(add(p,radial(a-.25,s*.89,s*.52)),.18,pearl,5,.88);
     };
@@ -395,6 +413,16 @@
       const n=norm(cross(sub(center,c),sub(d,c)));
       for(const p of [c,d,center])put(p,n,i%2?cranberry:red,0,0,12);
       is.push(id,id+1,id+2);
+    }
+    // Raised rolled cord and tiny granules follow the outline of the star.
+    if(level>0){
+      for(let i=0;i<10;i++){
+        const a=edge(i,.042,.918),b=edge(i+1,.042,.918);
+        rod(a,b,.0045,.0045,gold,3,6);
+        ellipsoid(a,[.009,.009,.009],pearl,3,8,6);
+        const bead=[.071*sin(i*TAU/10),starY+.071*cos(i*TAU/10),.177];
+        ellipsoid(bead,[.012,.012,.012],gold,3,8,6);
+      }
     }
     flush();
     for (const {center,angle,corners} of contacts){

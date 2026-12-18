@@ -5,7 +5,7 @@
   const stage = document.getElementById("stage");
   const intro = document.getElementById("intro");
   const scene = document.getElementById("scene");
-  const openGift = document.getElementById("open-gift");
+  const openGlobe = document.getElementById("open-globe");
   const musicToggle = document.getElementById("music-toggle");
   const hint = document.getElementById("intro-hint");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -162,11 +162,9 @@
 
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
-  const present=document.getElementById("present");
-  const letter=document.getElementById("letter");
   const wishes=window.WinterWishes(scene);
-  const modalOpen=()=>letter.hasAttribute("open")||wishes.dialog.hasAttribute("open");
-  let begin=0,litAt=null,pausedAt=0,loop=0,last=0;
+  const modalOpen=()=>wishes.dialog.hasAttribute("open");
+  let begin=0,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
   const hit={x:0,y:0,time:-100,age:100};
   let liveCanvas=canvas;
@@ -190,7 +188,7 @@
       console.warn("Using light display",error.message);
       makeFallback();
     }
-    openGift.disabled=false;
+    openGlobe.disabled=false;
     hint.textContent="轻触水晶球，点亮圣诞";
   }
   // Pan is measured in world units at 1x. The projection scales about the
@@ -201,9 +199,9 @@
   const zoomOut=document.getElementById("zoom-out");
   const zoomReset=document.getElementById("zoom-reset");
   const zoomValue=document.getElementById("zoom-value");
-  const instruction=scene.querySelector(".drag-note");
+  const instruction=scene.querySelector(".drag-note span");
   const touchDevice=matchMedia("(pointer:coarse)");
-  instruction.textContent=touchDevice.matches?"滑动旋转 · 双指放大找祝福":"拖动旋转 · 滚轮放大找祝福";
+  instruction.textContent=touchDevice.matches?"双指放大，轻触挂球读祝福":"滚轮放大，轻点挂球读祝福";
   const points=new Map(), limit=3.2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
   let bounds,pinch=null,lastTap=null,auto=true;
@@ -441,8 +439,7 @@
     const elapsed=Math.max(0,(now-begin)/1000);
     const reduced=reduceMotion.matches;
     const t=reduced?8:elapsed;
-    if(litAt===null&&t>=4.7){litAt=now;scene.classList.add("view-ready")}
-    if(litAt!==null&&present.hidden&&now-litAt>=3000)present.hidden=false;
+    if(t>=4.7&&!scene.classList.contains("view-ready"))scene.classList.add("view-ready");
     if(modalOpen()||(reduced&&still&&!drag&&!lens.spinning))return;
     if(!reduced&&now-last<1000/72-1)return;
     const delta=Math.min(.09,Math.max(0,(now-last)/1000));
@@ -463,20 +460,16 @@
   }
   addEventListener("resize",resize);
   if(window.visualViewport)visualViewport.addEventListener("resize",resize);
-  present.addEventListener("click",()=>{
-    if(!present.hasAttribute("data-ready"))document.getElementById("present-text").textContent="请刷新后再试";
-  });
-  openGift.addEventListener("click",()=>{
-    if(openGift.disabled||opened)return;
+  openGlobe.addEventListener("click",()=>{
+    if(openGlobe.disabled||opened)return;
     opened=true;
     resetCamera();
     if(renderer.reset)renderer.reset();
     if(renderer.play)renderer.play();
-    manual=0;velocity=0;hit.time=-100;litAt=null;last=0;still=false;
-    present.hidden=true;
+    manual=0;velocity=0;hit.time=-100;last=0;still=false;
     stage.classList.add("open");
     scene.removeAttribute("aria-hidden");
-    openGift.tabIndex=-1;
+    openGlobe.tabIndex=-1;
     replay.focus({preventScroll:true});
     intro.setAttribute("aria-hidden","true");
     if(musicEnabled)startMusic(true);
@@ -490,11 +483,10 @@
     if(renderer.pause)renderer.pause();
     cancelAnimationFrame(loop);
     pauseMusic();
-    litAt=null;present.hidden=true;
     stage.classList.remove("open");
     intro.removeAttribute("aria-hidden");
-    openGift.tabIndex=0;
-    openGift.focus({preventScroll:true});
+    openGlobe.tabIndex=0;
+    openGlobe.focus({preventScroll:true});
     scene.setAttribute("aria-hidden","true");
   });
   document.addEventListener("visibilitychange",()=>{
@@ -508,7 +500,6 @@
       const hiddenTime=performance.now()-pausedAt;
       if(renderer.play&&!modalOpen())renderer.play();
       begin+=hiddenTime;
-      if(litAt!==null)litAt+=hiddenTime;
       if(musicEnabled&&musicStarted)startMusic();
       cancelAnimationFrame(loop);
       loop=requestAnimationFrame(frame);
@@ -523,7 +514,6 @@
       resize();last=performance.now();
     }
   });
-  modalObserver.observe(letter,{attributes:true,attributeFilter:["open"]});
   modalObserver.observe(wishes.dialog,{attributes:true,attributeFilter:["open"]});
   ready();
   resetCamera();

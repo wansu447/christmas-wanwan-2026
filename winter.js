@@ -165,12 +165,12 @@ void main(){
     float d=length(max(q-vec2(.36),vec2(0.)));
     gl_FragColor=vec4(.024,.013,.005,(1.-smoothstep(.0,.6,d))*.91*vBright);
     return;
-  }else if(m>11.5){
+  }else if(m>11.5&&m<12.5){
     vec3 r=reflect(-v,n);
     float jewel=.5+.5*cos(5.6*r.x+4.1*r.y+clock.x*.76);
-    lit=vec3(.26,.006,.028)+base*(.14+.66*jewel);
+    lit=vec3(.14,.006,.028)+base*(.19+.57*jewel);
     lit+=vec3(1.,.75,.52)*pow(max(0.,dot(r,normalize(vec3(-.43,.72,.5)))),24.);
-  }else if(m<1.5||m>10.5){
+  }else if(m<1.5||(m>10.5&&m<11.5)){
     vec4 tex=m>10.5?vec4(.23,.57,.39,1.):texture2D(needles,vInfo.xy);
     if(tex.a<.28)discard;
     coverage=smoothstep(.21,.72,tex.a);
@@ -185,6 +185,11 @@ void main(){
     light+=vec3(.16,.21,.23)*smoothstep(.15,.91,tex.g)*abs(n.z);
     lit=tex.rgb*base*light*occlusion*(.88+.21*abs(n.y));
     lit+=vec3(.133,.072,.012)*lightPool*base.r;
+    // A cold rim on the exposed needles, warm speckles near the bulbs.
+    float frost=max(0.,tex.b-.64*tex.g);
+    float tip=smoothstep(.66,1.06,base.g)*(.27+.73*abs(n.y));
+    lit+=vec3(.32,.55,.77)*tip*(.06+frost)*(.32+.68*(1.-abs(n.z)));
+    lit+=vec3(.24,.15,.035)*lightPool*tip*pow(max(0.,abs(n.x)),4.);
     if(m>10.5)lit+=vec3(.12,.17,.115)*pow(vInfo.y,3.);
   }else{
     if(m>4.5&&m<5.5&&dot(n,v)<0.)n=-n;
@@ -194,12 +199,12 @@ void main(){
     float side=max(0.,dot(n,normalize(vec3(.9,.4,-.6))));
     vec3 r=reflect(-v,n);
     if(m>7.5&&m<8.5){
-      float facet=.18+.58*lambert+.17*sin(clock.x*1.75+n.x*6.+n.y*5.);
+      float facet=.16+.56*lambert+.15*sin(clock.x*1.75+n.x*6.+n.y*5.);
       lit=vec3(1.,.32,.015)*.36+base*facet+vec3(1.,.75,.29)*(.08+.27*rim);
       lit+=vec3(1.,.94,.71)*pow(max(0.,dot(r,normalize(vec3(-.5,.8,.3)))),16.);
       lit+=vec3(.5,.34,.13)*pow(.5+.5*sin(r.x*13.+r.y*3.+clock.x*1.3),5.);
       lit*=.55+.5*clock.w;
-    }else if(m<2.5||m>8.5){
+    }else if(m<2.5||(m>8.5&&m<9.5)){
         float light=.37+.44*lambert+.16*sky+.19*side;
       lit=base*light+vec3(1.,.64,.23)*rim*.12;
       if(m>8.5){
@@ -224,12 +229,39 @@ void main(){
         inlay=max(band,spark);
         base=mix(base,vec3(1.,.68,.22),inlay);
       }
+      if(m>12.5){
+        // Cloisonné keepsakes. Wrap gold scallops, fine cords and six-point
+        // snow crystals in the local UVs, so the engraving turns with the ball.
+        vec2 uv=vInfo.xy;
+        float lat=abs(uv.y-.5);
+        float arc=cos(TAU*8.*uv.x);
+        float cord=min(abs(lat-.182),abs(lat-.155));
+        float scallop=abs(lat-.113-.025*arc);
+        float aa=clamp(1.13/frame.z,.0016,.022);
+        float wire=1.-smoothstep(.004,.006+aa,min(cord,scallop));
+        vec2 d=vec2(fract(uv.x*8.+.5)-.5,(uv.y-.5)*4.);
+        float angle=mod(atan(d.y,d.x+.00001)+.523599,1.047198)-.523599;
+        vec2 ray=length(d)*vec2(cos(angle),abs(sin(angle)));
+        float twig=max(abs(ray.x-ray.y-.124)*.71,ray.y-.078);
+        float edge=min(max(ray.y,ray.x-.253),twig);
+        float flake=(1.-smoothstep(.009,.022+aa*4.,edge))*(1.-smoothstep(.25,.295,ray.x));
+        float pearl=1.-smoothstep(.027,.05+aa*3.,length(vec2(abs(d.x)-.417,abs(d.y)-.283)));
+        inlay=max(wire,max(flake,pearl));
+        base*=.84+.16*smoothstep(.181,.206,lat);
+        base=mix(base,vec3(.98,.69,.295),inlay);
+      }
       if(m>2.5&&m<3.5)base*=.86+.14*cos(vInfo.x*TAU*12.);
       bool satin=m>4.5&&m<5.5;
       bool matte=m>5.5&&m<6.5;
       float upper=smoothstep(-.25,.25,r.y+.16+.068*cos(r.x*12.));
       float aperture=.24+.44*upper+.28*sky+.21*lambert;
-      float mirror=(1.-smoothstep(.0,.135,abs(r.y+.37+.035*r.x)))*.39;
+      float mirror=.21*exp(-14.*abs(r.y+.42+.074*cos(7.*r.x+2.*p.y)));
+      // Reflected panes of warm light on lacquer, with a cool side softbox.
+      vec2 pane=vec2(r.x+.56+r.y*.18,r.y-.42);
+      vec2 windowEdge=abs(pane)-vec2(.215,.32);
+      float panes=(1.-smoothstep(-.01,.057,max(windowEdge.x,windowEdge.y)))
+         *smoothstep(.002,.03,min(abs(pane.x),abs(pane.y+.095)))*smoothstep(.12,.52,r.z);
+      float strip=exp(-23.*abs(.78-r.x+.11*r.y))*smoothstep(-.48,.38,r.y);
       float lights=pow(.5+.5*sin(15.*r.x+6.*r.y+3.*r.z+1.5*p.y),8.)
         *pow(.5+.5*cos(r.y*23.+r.z*6.+sin(p.x*4.)),9.);
       vec3 glints=lamp(r,vec3(-.5,.72,.34),vec3(1.,.91,.71),44.);
@@ -240,17 +272,25 @@ void main(){
         lit=base*(.52+.52*lambert+.29*sky+.21*side);
         lit+=vec3(1.,.84,.6)*(.37*pow(max(0.,dot(n,normalize(vec3(.14,.89,.52)))),9.)+.17*rim)+.31*glints;
         lit+=.16*base*cos(vInfo.x*TAU);
+        float selvedge=1.-smoothstep(.004,.034,abs(abs(vInfo.x-.5)-.432));
+        lit+=vec3(.25,.18,.056)*selvedge;
       }else if(matte){
         lit=base*(.38+.37*sky+.49*lambert+.26*side)+rim*vec3(.42,.38,.3);
         vec2 petal=vec2(fract(vInfo.x*9.+.5)-.5,(vInfo.y-.5)*4.);
         float filigree=(1.-smoothstep(.31,.38,length(petal)*(.93+.51*abs(sin(3.*atan(petal.y,petal.x))))));
         float flake=1.-smoothstep(.09,.21,abs(sin(3.*atan(petal.y,petal.x)))*length(petal)*2.);
         lit=mix(lit,vec3(1.,.79,.43)*(.74+.23*sky),flake*filigree*.83);
-        lit+=glints*.23;
+        lit+=glints*.24;
+        vec2 grain=floor(vInfo.xy*vec2(310.,160.));
+        float mica=fract(52.982*fract(dot(grain,vec2(.06711,.00584))));
+        lit+=vec3(.24,.19,.11)*pow(mica,13.)*smoothstep(145.,480.,frame.z)*(.46+lambert);
       }else{
         lit=base*(aperture+mirror)+.14*base*side+(.46*rim+.085*sky)*vec3(.95,.71,.45);
         lit+=glints*(.77+.23*base)+vec3(1.,.79,.48)*lights*(.58+.24*sin(p.y*17.+clock.x*.87));
-        lit+=inlay*vec3(.37,.22,.049);
+        float glaze=smoothstep(3.5,4.,m);
+        lit+=glaze*(panes*vec3(.51,.39,.235)+strip*vec3(.25,.36,.53));
+        lit+=vec3(.21,.33,.52)*pow(1.-clamp(nv,0.,1.),5.)*(.5+.5*n.x);
+        lit+=inlay*vec3(.33,.215,.065)*(.8+.36*sky);
       }
     }
   }
@@ -419,7 +459,7 @@ void main(){
     a=(.42+.23*smoothstep(.21,.81,r))*(1.-smoothstep(.4,1.,r));
   }else if(k==12.){
     vec2 l=abs(q);
-    a=.27*exp(-r*8.)+.54*exp(-r*36.)+.52*(exp(-l.x*65.)+exp(-l.y*73.))*pow(1.-r,2.);
+    a=.27*exp(-r*8.)+.42*exp(-r*36.)+.52*(exp(-l.x*65.)+exp(-l.y*73.))*pow(1.-r,2.);
     a+=.18*exp(-abs(l.x-l.y)*52.)*pow(1.-r,3.);
   }else if(k==11.)a=1.-smoothstep(.1,1.,r);
   else a=(1.-r)*(1.-.52*r);
@@ -461,9 +501,9 @@ void main(){
     float crest=pow(.5+.5*cos(TAU*(u*3.-.21*t)),10.);
     float front=smoothstep(-.14,.6,cos(a));
     float visible=mix(1.,.22,front*(1.-smoothstep(.4,.93,abs(sin(a)))));
-    alpha*=visible*(.5+.96*crest)*smoothstep(0.,.092,u)*(1.-smoothstep(.87,1.,u));
+    alpha*=visible*(.47+.82*crest)*smoothstep(0.,.092,u)*(1.-smoothstep(.87,1.,u));
     alpha*=smoothstep(-.62,.33,clock.y-rise);
-    size*=1.12+.45*crest;
+    size*=1.085+.41*crest;
   }else if(k==1.){
     // Small showers peel away from the star in changing directions.
     // A group of neighbours shares a release time, speed and azimuth.
@@ -478,7 +518,7 @@ void main(){
     a+=.51*age+.09*sin(t*.71+id);
     world=vec3(sin(a)*r+s*cos(phase),fall+s*sin(phase),cos(a)*r);
     alpha*=smoothstep(4.12,4.94,t)*smoothstep(.04,.21,age)*(1.-smoothstep(.72,1.,head));
-    alpha*=(1.-3.99*tail)*(.53+.78*abs(sin(a)));
+    alpha*=(1.-3.99*tail)*(.48+.68*abs(sin(a)));
     if(cos(a)>0.)alpha*=mix(.21,1.,smoothstep(.32,.81,abs(sin(a))));
     size*=1.39-tail*2.;
   }else if(k==2.){
@@ -603,7 +643,7 @@ function createRenderer(canvas,zone,placeWishes){
   gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,FirModel.needles());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,FirModel.needles(level));
   gl.generateMipmap(gl.TEXTURE_2D);
   const landscape=gl.createTexture();
   gl.activeTexture(gl.TEXTURE1);
@@ -635,13 +675,20 @@ function createRenderer(canvas,zone,placeWishes){
   gl.depthFunc(gl.LEQUAL);
   gl.blendFunc(gl.ONE,gl.ONE);
   const multisample=gl.getContextAttributes().antialias;
+  // Physical output pixels, independently of CSS scaling. A 4K screen at
+  // 100%, 150% or 200% scaling can use its full 3840 × 2160 drawing buffer.
+  const maxSide=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  const pixelBudget=[1536000,3686400,3840*2160][level];
+  const matchReduced=matchMedia("(prefers-reduced-motion: reduce)");
   let aspect=[],xMid=0,scale=1,frameTimes=[],last=0,view;
   function resize(){
     const rect=zone.getBoundingClientRect(), client=canvas.getBoundingClientRect();
     const w=client.width,h=client.height;
     if(!w || !h) return;
-    const ratio=Math.min(window.devicePixelRatio||1,2.4,Math.sqrt([690000,1260000,2320000][level]/(w*h)))*scale;
-    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    const ratio=Math.min(window.devicePixelRatio||1,3.5,maxSide/Math.max(w,h),Math.sqrt(pixelBudget/(w*h)))*scale;
+    const pixelW=Math.round(w*ratio),pixelH=Math.round(h*ratio);
+    if(canvas.width!==pixelW)canvas.width=pixelW;
+    if(canvas.height!==pixelH)canvas.height=pixelH;
     const pixels=ratio*Math.min(rect.height/7.34,rect.width/5.10);
     const midY=(rect.top+rect.height*.5-client.top)*ratio-.08*pixels;
     xMid=(rect.left+rect.width*.5-client.left)*ratio;
@@ -674,13 +721,13 @@ function createRenderer(canvas,zone,placeWishes){
   function render(t,angle,hit,now,manual,lens){
     camera=lens||{zoom:1,x:0,y:0};
     // Resize before clearing: resizing after a draw discards that frame.
-    if(now && t>2 && scale>.62){
+    if(now && t>2 && scale>.64 && !matchReduced.matches){
       const dt=now-last;
       if(dt>4&&dt<500) frameTimes.push(dt);
       last=now;
       if(frameTimes.length>40){
         frameTimes.sort((a,b)=>a-b);
-        if(frameTimes[20]>43){scale*=.78;resize()}
+        if(frameTimes[20]>47){scale*=.8;resize()}
         frameTimes=[];
       }
     }

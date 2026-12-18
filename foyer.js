@@ -5,7 +5,7 @@
   const canvas=document.getElementById("glints");
   const globe=intro.querySelector(".case");
   const zone=document.getElementById("tree-frame");
-  const button=document.getElementById("open-gift");
+  const button=document.getElementById("open-globe");
   const replay=document.getElementById("replay");
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const ctx=canvas.getContext("2d");
@@ -75,7 +75,7 @@
     const r=globe.getBoundingClientRect(),f=zone.getBoundingClientRect();
     w=intro.clientWidth;h=intro.clientHeight;
     if(!w||!h)return;
-    const ratio=min(devicePixelRatio||1,2,sqrt((low?960000:2180000)/(w*h)));
+    const ratio=min(devicePixelRatio||1,3,sqrt((low?1600000:8294400)/(w*h)));
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
     ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalCompositeOperation="lighter";
     d=r.width;x=r.left+d*.498;y=r.top+d*.425;
