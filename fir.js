@@ -53,11 +53,25 @@
           "rgba(220,241,218,"+(.13+.22*rng()+ice*.4)+")");
       }
     }
+    // Touches of settled snow on the exposed tips of only the iciest sprays.
+    // Its independent seed keeps the positions of the wooden twigs stable.
+    const dust=randomSource(99231);
+    function snow(x,y,X,Y){
+      const edge=.41+dust()*.21;
+      for(let j=0;j<53;j++){
+        const u=edge+(1.01-edge)*dust(), s=(u-edge)/(1.-edge);
+        const cx=x+(X-x)*u+(dust()-.5)*12,cy=y+(Y-y)*u+(dust()-.5)*13;
+        const radius=(1.15+4.5*dust())*(.44+.56*sin(PI*s));
+        c.fillStyle=dust()>.5?"rgba(223,240,255,.77)":"rgba(192,213,235,.83)";
+        c.beginPath();c.arc(cx,cy,radius,0,TAU);c.fill();
+        stroke(cx-radius,cy-1,cx+radius,cy-2,.8,"rgba(255,255,252,.83)");
+      }
+    }
     c.lineCap="round";
     for(let k=0;k<4;k++){
       c.save();c.translate((k%2)*512,Math.floor(k/2)*512);
       c.beginPath();c.rect(2,2,508,508);c.clip();
-      const frost=[0,.045,.14,.295][k], tilt=(rng()-.5)*44;
+      const frost=[0,.07,.19,.44][k], tilt=(rng()-.5)*44;
       stroke(256,494,256+tilt,53,8,"#40301d");
       for(let i=0;i<22;i++){
         const u=i/23, sign=i%2?-1:1;
@@ -65,11 +79,61 @@
         const w=(1-u*.7)*(133+rng()*82);
         const h=(.72+.34*rng())*(118+64*(1-u));
         sprout(x,y,x+w*sign,y-h,29+14*rng(),.84+.3*rng(),frost*(rng()*1.4),true);
+        if(k===3&&i>6&&dust()<.8)snow(x,y,x+w*sign,y-h);
       }
       sprout(256,482,256+tilt,58,58,1.05,frost,false);
       c.restore();
     }
     return canvas;
+  }
+
+  // A repeating gold-leaf miniature on the satin ornaments. Its adult
+  // stag and fawn echo the pair inside the globe on the invitation.
+  function cameos(){
+    const sheet=document.createElement("canvas");
+    sheet.width=sheet.height=512;
+    const pen=sheet.getContext("2d");
+    pen.fillStyle=pen.strokeStyle="#fff";
+    pen.lineCap=pen.lineJoin="round";
+    function line(d,w=7){pen.lineWidth=w;pen.stroke(new Path2D(d))}
+    const fill=d=>pen.fill(new Path2D(d));
+    const star=(x,y,s)=>{
+      pen.save();pen.translate(x,y);pen.scale(s,s);
+      fill("M0 -1.21 Q.1 -.14 .87 0 Q.1 .14 0 1.21 Q-.1 .14 -.87 0 Q-.1 -.14 0 -1.21");
+      pen.restore();
+    };
+    // Sky, double border, distant pines and a crest of windblown snow.
+    for(const y of [52,72,430,450])pen.fillRect(0,y,512,y===72||y===430?6:3);
+    for(let j=0;j<16;j++)star(16+j*32,62,4);
+    for(const [x,y,s] of [[88,143,24],[380,150,33],[452,216,15],[130,209,11],[348,238,9],[214,396,9]])star(x,y,s);
+    for(const [x,y,s] of [[34,123,4],[96,213,6],[390,214,5],[327,124,6],[488,128,6],[118,97,4],[246,200,5]]){
+      pen.beginPath();pen.arc(x,y,s,0,TAU);pen.fill();
+    }
+    for(const [x,y,s] of [[39,365,1],[86,365,.66],[489,372,.74]]){
+      pen.save();pen.translate(x,y);pen.scale(s,s);
+      fill("M-5 0 L-5 -18 -40 -15 -17 -53 -31 -49 -11 -84 -20 -79 0 -137 20 -79 11 -84 31 -49 17 -53 40 -15 5 -18 5 0 Z");
+      pen.restore();
+    }
+    line("M-5 360 C81 356 122 388 236 374 S411 363 517 360",8);
+    line("M-5 388 Q73 378 142 395 M248 394 Q378 368 517 388",4);
+    // Draw each silhouette at its own scale. Splayed hooves remain distinct
+    // after mipmapping down to a handful of physical pixels in the overview.
+    function deer(fawn){
+      fill("M141 247 Q163 227 198 233 C253 243 244 222 266 189 L261 180 Q241 175 242 157 Q257 159 275 173 Q287 166 299 175 L327 181 Q332 192 314 196 L292 201 C285 235 296 262 260 284 Q253 316 266 358 L278 369 254 369 Q246 348 243 322 L229 285 Q210 294 184 284 L157 310 136 363 144 374 122 374 138 308 Q126 278 130 257 L112 237 Q131 238 141 247 Z");
+      fill("M160 272 Q174 300 197 314 L193 360 202 373 182 373 182 324 147 302 Z M230 276 L223 309 205 365 213 373 225 373 228 344 247 289 Z");
+      fill("M276 175 Q276 159 295 149 Q296 164 287 174 Z");
+      if(!fawn){
+        line("M274 178 C258 151 209 158 181 98 M248 155 Q207 154 187 142 L156 118 M230 142 Q211 118 216 98 M274 176 C270 128 245 146 248 100",9);
+        line("M215 133 L184 128 M246 144 L232 116 M273 163 Q277 125 304 109 M265 143 L271 111 M199 149 L167 151",6);
+      }
+      pen.save();pen.globalCompositeOperation="destination-out";
+      pen.beginPath();pen.arc(294,182,4.8,0,TAU);pen.fill();
+      if(fawn)for(let i=0;i<3;i++){pen.beginPath();pen.arc(159+28*i,254+5*(i%2),6,0,TAU);pen.fill()}
+      pen.restore();
+    }
+    deer(false);
+    pen.save();pen.translate(515,157);pen.scale(-.56,.57);deer(true);pen.restore();
+    return sheet;
   }
 
   function placeOrnaments(rng){
@@ -100,7 +164,7 @@
     });
   }
   function recordedSpots(){
-    // RNG state immediately before the ornaments in the 616 x 880 film.
+    // RNG state immediately before the ornaments in the mobile film.
     return wishSpots(placeOrnaments(randomSource(3852119272)),1);
   }
   function build({mesh,points,anchors},level){
@@ -132,7 +196,7 @@
       total+=pts.length/10;
       points(layer,new Float32Array(pts));pts=[];
     }
-    function ellipsoid(p,s,color,mat=4,slices=18,stacks=12){
+    function ellipsoid(p,s,color,mat=4,slices=18,stacks=12,offset=0){
       room();
       const start=vs.length/stride;
       for(let j=0;j<=stacks;j++){
@@ -140,7 +204,7 @@
         for(let i=0;i<=slices;i++){
           const a=i/slices*TAU,x=r*sin(a),z=r*cos(a);
           const pos=add(p,[s[0]*x,s[1]*y,s[2]*z]);
-          put(pos,norm([x/s[0],y/s[1],z/s[2]]),color,i/slices,j/stacks,mat);
+          put(pos,norm([x/s[0],y/s[1],z/s[2]]),color,i/slices+offset,j/stacks,mat);
           if(j&&i){
             const t=start+j*(slices+1)+i;
             is.push(t-slices-2,t-1,t,t-slices-2,t,t-slices-1);
@@ -283,11 +347,161 @@
     const positions=placeOrnaments(rng);
     const keepsakes=wishSpots(positions,level);
     if(anchors)anchors(keepsakes);
+    // Reserve evenly spaced positions for the wider decorations. The chosen
+    // notes keep exactly the same pivots in the renderer and the film.
+    const style=Array(positions.length).fill("globe");
+    const reserved=keepsakes.map(note=>note.p);
+    const nearest=(p,set)=>set.reduce((d,q)=>Math.min(d,Math.hypot(...sub(p,q))),10);
+    const accents=[];
+    function spaceOut(name,count,low,high,gap,spacing){
+      for(let step=0;step<count;step++){
+        let pick=-1,best=0;
+        for(let i=0;i<positions.length;i++){
+          const {p,size,a}=positions[i];
+          if(style[i]!=="globe"||p[1]<low||p[1]>high||nearest(p,reserved)<gap)continue;
+          const separation=nearest(p,accents);
+          if(separation<spacing)continue;
+          const quality=Math.min(separation,2)*(.75+2.2*size+.09*cos(a*5.33));
+          if(quality>best){best=quality;pick=i}
+        }
+        if(pick<0)break;
+        accents.push(positions[pick].p);
+        style[pick]=name;
+      }
+    }
+    spaceOut("bow",17,1.,5.16,.56,.86);
+    spaceOut("bell",14,.84,5.23,.41,.68);
+    spaceOut("drop",16,.99,5.08,.38,.48);
+    spaceOut("snowflake",10,.92,5.1,.39,.43);
+
+    // A local frame for each pendant, with its face looking out from the tree.
+    function mount(center,angle,unit,tilt=0){
+      const xAxis=radial(angle+PI/2,unit),zAxis=radial(angle,unit);
+      const c=cos(tilt),s=sin(tilt);
+      return (x,y,z=0)=>add(center,add(scale(zAxis,z),
+        add(scale(xAxis,x*c-y*s),[0,unit*(x*s+y*c),0])));
+    }
+    // Two curved selvedges and a pleated surface share the same parameter.
+    function ribbon(sample,steps,width,shade){
+      room();
+      const start=vs.length/stride;
+      for(let j=0;j<=steps;j++){
+        const t=j/steps;
+        for(let k=0;k<=width;k++){
+          const w=k*2/width-1;
+          const p=sample(t,w);
+          const edge=sub(sample(t,w+.012),sample(t,w-.012));
+          const path=sub(sample(t+.002,w),sample(t-.002,w));
+          const n=norm(cross(path,edge));
+          put(p,n,shade,(w+1)*.5,t,14);
+          if(k&&j){
+            const i=start+j*(width+1)+k;
+            is.push(i-width-2,i-width-1,i,i-width-2,i,i-1);
+          }
+        }
+      }
+    }
+    function velvet(at,phase){
+      const garnet=[.76,.016,.056],cherry=[.93,.023,.067];
+      const pleats=level?8:4;
+      for(const side of [-1,1]){
+        const turn=.09*sin(phase+side), end=1.74+side*.19;
+        ribbon((t,w)=>{
+          const theta=t*PI, s=sin(theta), c=cos(theta);
+          const fullness=s*(.95+.10*side);
+          const folds=.105*cos(w*4.7+.55)*(.84-.53*s);
+          return at(side*(.06+1.66*fullness+.092*w*s),
+            .025+(.32+turn)*s+.31*sin(2*theta)+w*(.135+.52*s)-.08*w*c,
+            -.04+.4*fullness+.34*c-.16*w*w*s+folds);
+        },level?26:15,pleats,side>0?cherry:garnet);
+        ribbon((t,w)=>{
+          const fold=sin(PI*t), curl=2.2*PI*t+side*.5;
+          const notch=.22*(1.-abs(w))*pow(t,8);
+          return at(side*(.12+.81*t+.17*fold+.15*sin(curl)*t+w*(.19+.16*t)),
+            -.04-end*t+notch+.19*w*t,
+            -.126+.51*t+.16*sin(curl)+w*.17*cos(curl)+.055*cos(4.3*w));
+        },level?19:11,pleats,garnet);
+      }
+      const s=Math.hypot(...sub(at(1,0),at(0,0)));
+      ellipsoid(at(0,0,.175),[s*.356,s*.317,s*.33],cherry,4,14,9);
+      ellipsoid(at(0,.03,.45),[s*.22,s*.225,s*.17],gold,3,14,9);
+      ellipsoid(at(0,.033,.536),[s*.153,s*.152,s*.137],pearl,4,12,8);
+    }
+    // Revolve a hand-shaped bell profile. Each segment has a separate
+    // normal so that the lip, waist and flared foot catch different lights.
+    function chime(at){
+      const rings=[[.075,1],[.29,.945],[.5,.831],[.64,.61],[.7,.32],
+        [.715,-.08],[.76,-.34],[.9,-.61],[1.025,-.737],[1.04,-.815],
+        [.985,-.875],[.878,-.838],[.61,-.475],[.18,-.29],[.001,-.27]];
+      const sides=[12,22,28][level];
+      room();
+      for(let j=1;j<rings.length;j++){
+        const [r0,y0]=rings[j-1],[r1,y1]=rings[j];
+        const shade=j<12?(j===9||j===10?pearl:gold):[.32,.105,.017];
+        const start=vs.length/stride;
+        for(let k=0;k<=sides;k++){
+          const t=k*TAU/sides;
+          const n=norm(sub(at((y0-y1)*sin(t),r1-r0,(y0-y1)*cos(t)),at(0,0)));
+          put(at(r0*sin(t),y0,r0*cos(t)),n,shade,k/sides,y0,15);
+          put(at(r1*sin(t),y1,r1*cos(t)),n,shade,k/sides,y1,15);
+          if(k){const i=start+k*2;is.push(i-2,i-1,i,i,i-1,i+1)}
+        }
+      }
+      const s=Math.hypot(...sub(at(1,0),at(0,0)));
+      rod(at(0,-.14),at(0,-.9),s*.04,s*.07,gold,3);
+      ellipsoid(at(0,-.98),[s*.205,s*.252,s*.205],gold,4,12,8);
+      for(const sign of [-1,1]){
+        ellipsoid(at(sign*.262,.968,.05),[s*.193,s*.205,s*.196],cranberry,4,11,7);
+      }
+    }
+    // Opposed facets break a highlight into small glints as a drop turns.
+    function prism(at){
+      const rings=[[.05,1.03],[.37,.74],[.59,.28],[.57,.04],[.32,-.98],[.01,-1.86]];
+      const cut=(a,b,c,col)=>{
+        const i=vs.length/stride;
+        const n=norm(cross(sub(b,a),sub(c,a)));
+        put(a,n,col,0,0,16);put(b,n,col,1,0,16);put(c,n,col,0,1,16);
+        is.push(i,i+1,i+2);
+      };
+      const v=(row,j)=>{
+        const theta=(j+row*.5)*TAU/8,[r,y]=rings[row];
+        return at(r*sin(theta),y,r*cos(theta));
+      };
+      room();
+      for(let j=0;j<8;j++)for(let row=1;row<rings.length;row++){
+        const a=v(row-1,j),b=v(row-1,j+1),c=v(row,j),d=v(row,j-1);
+        cut(a,b,c,[.57,.89,.99]);cut(a,c,d,[.75,.96,1]);
+      }
+    }
+    function snowflake(at,s){
+      const ray=(t,r,k=0,z=0)=>at(r*sin(t)+k*cos(t),r*cos(t)-k*sin(t),z);
+      const silver=[.89,.962,1];
+      for(let j=0;j<6;j++){
+        const a=j*PI/3;
+        rod(at(0,0),ray(a,1.05),s*.071,s*.045,silver,4,5);
+        for(const side of [-1,1]){
+          rod(ray(a,.49),ray(a,.802,.27*side),s*.047,s*.033,pearl,4,5);
+          rod(ray(a,.715),ray(a,.914,.166*side),s*.044,s*.028,silver,4,5);
+          rod(ray(a,.19),ray(a,.32,.175*side),s*.042,s*.037,gold,4,5);
+        }
+        ellipsoid(ray(a,1.05),[s*.073,s*.076,s*.073],pearl,4,6,4);
+      }
+      ellipsoid(at(0,0,.04),[s*.236,s*.24,s*.15],gold,4,10,6);
+      ellipsoid(at(0,0,.15),[s*.154,s*.154,s*.123],silver,4,8,5);
+    }
     const decorate=(p,s,a,i)=>{
+      const form=style[i];
+      if(form!=="globe"){
+        // Bring fabric and glass just past the needles.
+        const offset=form==="bow"?.14:.105;
+        p=add(p,radial(a,offset));
+        s=(form==="bow"?.174:form==="snowflake"?.157:form==="drop"?.122:.131)*(1.04-.074*p[1]);
+      }
       const color=pick([red,red,cranberry,gold,gold,pearl,pearl,[1,.37,.13]]);
-      const elongated=i%8===1,sy=s*(elongated?1.52:1);
+      const elongated=i%8===1&&form==="globe",sy=s*(elongated?1.52:1);
       const cap=add(p,[0,sy,0]);
       const top=add(cap,[0,.115+s*.36,0]);
+      if(form==="bow")cap[1]=p[1]+s*.655;
       group(2,top,p[1]+.06+.115*sin(a*2.3),a);
       rod(add(cap,[0,.044,0]),top,.003,.003,gold,3,5);
       // A short hooked twig connects each thread to the nearest bough.
@@ -328,11 +542,19 @@
           tail=q;
         }
       }else rod(cap,add(cap,[0,.046,0]),.004,.004,gold,3,4);
-      const special=keepsakes.some(note=>note.p===p);
-      const enamel=special?(i%2?cranberry:[.018,.31,.28]):color;
-      const material=special?13:i%5===3?7:i%6===2?6:4;
+      const note=keepsakes.findIndex(item=>item.p===p),special=note>=0;
+      // Four of the twelve sealed ornaments carry the deer miniature.
+      const material=special?([1,6,8,9].includes(note)?6:13):i%5===3?7:i%6===2?6:4;
+      const enamel=special?(i%2?cranberry:[.018,.31,.28]):material===6?
+        [cranberry,[.029,.197,.37],red][Math.floor(i/6)%3]:color;
       // Keep the silhouette smooth even for a full-screen ornament.
-      ellipsoid(p,[s,sy,s],enamel,material,[18,32,44][level],[12,22,30][level]);
+      if(form==="bow"){
+        rod(cap,add(p,radial(a,s*.12,s*.47)),.006,.006,gold,3,6);
+        velvet(mount(add(p,[0,s*.4,0]),a,s,.15*sin(i*3.2)),a);
+      }else if(form==="bell")chime(mount(p,a,s,.13*cos(a)));
+      else if(form==="drop")prism(mount(p,a,s));
+      else if(form==="snowflake")snowflake(mount(p,a,s),s);
+      else ellipsoid(p,[s,sy,s],enamel,material,[18,32,44][level],[12,22,30][level],material===6?.125-a/TAU:0);
       if(special&&level>0){
         // Small gold ferrules and the beaded edge of a pressed metal cap.
         for(let j=0;j<10;j++){
@@ -344,6 +566,71 @@
       if(i%3===1)dot(add(p,radial(a-.25,s*.89,s*.52)),.18,pearl,5,.88);
     };
     positions.forEach(({p,size,a},i)=>decorate(p,size,a,i));
+    flush();
+    // Small natural details, nestled in the gaps instead of sitting on
+    // the hanging ornaments. Use a second seed to leave the recording in sync.
+    const winterFruit=randomSource(833946);
+    function pinecone(at,s){
+      const bark=[.36,.149,.045],honey=[.74,.405,.149],ice=[.87,.899,.862];
+      rod(at(0,.9),at(0,1.49,-1.02),s*.098,s*.076,bark,2);
+      ellipsoid(at(0,-.054),[s*.439,s*.94,s*.439],bark,2,10,6);
+      const rows=level?8:6,cols=level?8:6;
+      const point=(a,r,y)=>at(r*sin(a),y,r*cos(a));
+      for(let j=0;j<rows;j++){
+        const u=(j+.5)/rows,y=.944-1.98*u;
+        const width=.193+.53*pow(sin(PI*u),.62)*(1.-.44*u);
+        for(let k=0;k<cols;k++){
+          const a=TAU*(k+j*.48)/cols,w=PI/cols;
+          const base=point(a,width*.49,y+.228),l=point(a-w,width*.92,y-.039);
+          const r=point(a+w,width*.92,y-.039),v=point(a,width*1.03,y-.158);
+          const top=point(a,width,y-.005);
+          const tint=scale(honey,.63+.43*winterFruit());
+          room();
+          const facet=(a,b,c,col)=>{
+            const id=vs.length/stride,n=norm(cross(sub(b,a),sub(c,a)));
+            for(const p of [a,b,c])put(p,n,col,0,0,2);
+            is.push(id,id+1,id+2);
+          };
+          facet(base,l,top,tint);facet(base,top,r,scale(tint,.68));
+          const snowy=j<3&&winterFruit()<.7;
+          facet(top,l,v,snowy?ice:scale(tint,1.19));
+          facet(r,top,v,snowy?scale(ice,.94):tint);
+        }
+      }
+    }
+    function berries(at,s){
+      for(const [x,y,z,r] of [[-.38,.17,.02,.44],[.353,.36,.105,.409],[.128,-.373,.288,.393]]){
+        const p=at(x,y,z);
+        rod(at(0,-.03,-1.57),p,s*.053,s*.045,[.22,.31,.09],2,4);
+        ellipsoid(p,[s*r,s*r,s*r],x>0?red:cranberry,4,level?10:7,level?7:5);
+        if(level)ellipsoid(at(x,y+.13,z+.92*r),[s*.07,s*.064,s*.052],[.205,.056,.013],2,6,4);
+      }
+    }
+    const clusters=[];
+    const outside=(p,q,min)=>{
+      const x=p[0]-q[0],y=p[1]-q[1],z=p[2]-q[2];
+      return x*x+y*y+z*z>=min*min;
+    };
+    const limit=[16,23,27][level];
+    for(let i=0;i<1000&&clusters.length<limit;i++){
+      const a=2.39996*i+.05*winterFruit(),y=.85+4.38*winterFruit();
+      const cone=clusters.length%3===0;
+      const s=(cone?.152:.112)*(1.-.36*y/5.3);
+      const p=radial(a,profile(y)+.048,y);
+      if(!reserved.every(q=>outside(p,q,.46))||!accents.every(q=>outside(p,q,.415)))continue;
+      if(!clusters.every(q=>outside(p,q,.526)))continue;
+      if(!positions.every(o=>outside(o.p,p,o.size+s+.106)))continue;
+      clusters.push(p);
+      const at=mount(p,a,s,.49*sin(a*1.83));
+      const joint=at(0,cone?1.49:0,cone?-1.02:-1.57);
+      group(1,[0,y,0],y+.05,a);
+      for(const sign of [-1,1]){
+        const spray=sub(at(sign*1.85,cone?1.88:1.06,.03),joint);
+        twig(joint,spray,radial(a+sign*1.29,.048,.187),sign>0?3:2,.99);
+      }
+      if(cone)pinecone(at,s);
+      else berries(at,s);
+    }
     flush();
     // Wrapped boxes, inset edges and bent satin loops. The bow strips have
     // changing normals, so their highlights roll across the fabric as it turns.
@@ -378,11 +665,49 @@
       }
       ellipsoid(at(0,h+.05,0),[w*.083,w*.078,w*.09],trim,3,8,6);
     }
+    // A hexagonal lantern with a pressed copper roof, a rolled lip,
+    // warm panes and a hinged wire handle. The pool of light follows it.
+    function lantern(angle){
+      const center=radial(angle,2.055,.002),at=mount(center,angle,1);
+      const copper=[.48,.22,.081],enamel=[.096,.12,.135];
+      const side=(i,y,r)=>at(r*sin(i*PI/3),y,r*cos(i*PI/3));
+      group(3,center,.19*sin(angle*3.7),angle);
+      contacts.push({center,angle,corners:[at(-.24,0,-.24),at(.24,0,-.24),at(.24,0,.24),at(-.24,0,.24)]});
+      const rim=(h,r,y,s,paint,m)=>{
+        room();
+        for(let i=0;i<6;i++){
+          const a=side(i,h,r),b=side(i+1,h,r),c=side(i+1,y,s),d=side(i,y,s);
+          quad(a,b,c,d,norm(cross(sub(b,a),sub(c,b))),paint,m);
+        }
+      };
+      rim(0,.156,.047,.156,enamel,3);
+      rim(.047,.157,.061,.146,gold,3);
+      rim(.061,.146,.093,.126,copper,3);
+      rim(.092,.12,.368,.139,[1,.60,.19],17);
+      rim(.092,.131,.109,.129,copper,3);
+      for(let i=0;i<6;i++){
+        rod(side(i,.078,.129),side(i,.37,.148),.012,.012,enamel,3,6);
+        rod(side(i,.355,.15),side(i+1,.355,.15),.007,.007,gold,3,5);
+      }
+      rim(.366,.177,.386,.176,gold,3);
+      rim(.386,.176,.465,.067,enamel,3);
+      rim(.463,.068,.501,.057,copper,3);
+      rim(.501,.069,.536,.008,gold,3);
+      ellipsoid(at(0,.535),[.021,.021,.021],gold,3,8,5);
+      let prev;
+      for(let i=0;i<=14;i++){
+        const t=TAU*i/14,p=at(.064*sin(t),.594-.064*cos(t));
+        if(prev)rod(prev,p,.007,.007,copper,3,4);
+        prev=p;
+      }
+      dot(at(0,.222),.84,[1,.412,.074],20,.86,angle);
+    }
     const wrap=[cranberry,pearl,pine,red,[.72,.40,.17],pine,cranberry,pearl,red,pine];
     for(let j=0;j<10;j++){
       const a=.15+TAU*j/10, sz=rnd(.40,.63);
       parcel(a,rnd(1.40,1.72),sz,sz*rnd(.64,1.03),sz*rnd(.75,1),wrap[j],j%3===1?red:gold,a+rnd(-.52,.52));
-      if(j%2===0)parcel(a+.26,1.95,.35,.25,.33,j%4?pearl:red,j%4?red:pearl,a+.25);
+      if(j===0||j===4||j===7)lantern(a+.29);
+      else if(j%2===0)parcel(a+.26,1.95,.35,.25,.33,j%4?pearl:red,j%4?red:pearl,a+.25);
     }
     // A faceted gold topper with bevelled edges and shallow pyramids on both faces.
     const starY=6.04;
@@ -501,7 +826,7 @@
         pick(chance(flake?.75:.45)?ice:fire),4,rnd(.41,1),flake?3:1);
     }
     send("crystals");
-    return {sprays,ornaments:positions.length,particles:total};
+    return {sprays,ornaments:positions.length,clusters:clusters.length,particles:total};
   }
-  window.FirModel={build,needles,recordedSpots};
+  window.FirModel={build,needles,cameos,recordedSpots};
 })();

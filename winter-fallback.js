@@ -5,7 +5,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const video = document.createElement("video");
   const poster = new Image();
   const forest = new Image();
-  const filmUrl = "winter-loop.mp4?v=noel4k1";
+  const filmUrl = "winter-loop.mp4?v=valley1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
@@ -14,13 +14,29 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const ornaments=window.FirModel?.recordedSpots();
   let view;
   const ink=plate.getContext("2d");
-  const fadeX=ink.createLinearGradient(0,0,plate.width,0);
-  const fadeY=ink.createLinearGradient(0,0,0,plate.height);
+  // A soft cone preserves the needles and lets the village appear
+  // beyond the tree, even on a narrow phone. Compose this mask only once.
+  const matte=document.createElement("canvas");
+  matte.width=plate.width;matte.height=plate.height;
+  const mask=matte.getContext("2d");
+  const fadeX=mask.createLinearGradient(0,0,plate.width,0);
+  const fadeY=mask.createLinearGradient(0,0,0,plate.height);
   for(const g of [fadeX,fadeY]){
     g.addColorStop(0,"transparent");
-    g.addColorStop(g===fadeX?.106:.036,"black");
-    g.addColorStop(g===fadeX?.894:.964,"black");
+    g.addColorStop(g===fadeX?.107:.046,"black");
+    g.addColorStop(g===fadeX?.893:.954,"black");
     g.addColorStop(1,"transparent");
+    mask.fillStyle=g;mask.fillRect(0,0,matte.width,matte.height);
+    mask.globalCompositeOperation="destination-in";
+  }
+  for(const side of [1,-1]){
+    const x=side===1?0:matte.width;
+    const slope=.46*matte.width/matte.height,length=matte.width/(1+slope*slope);
+    const taper=mask.createLinearGradient(x,0,x+side*length,slope*length);
+    taper.addColorStop(.176,"transparent");
+    taper.addColorStop(.317,"rgba(0,0,0,.51)");
+    taper.addColorStop(.446,"black");
+    mask.fillStyle=taper;mask.fillRect(0,0,matte.width,matte.height);
   }
   const snow=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
   let x=0,y=0,w=0,h=0,sky,active=false,time=0,lastManual=0,painted=-1,at=-1;
@@ -29,6 +45,8 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   function resize(){
     const b=canvas.getBoundingClientRect(), r=zone.getBoundingClientRect();
     if(!b.width||!b.height)return;
+    const source=b.width/b.height<.98?"almanac-tall.webp":"almanac-wide.webp";
+    if(forest.getAttribute("src")!==source)forest.src=source;
     const scale=Math.min(2.5,devicePixelRatio||1,Math.sqrt(2480000/(b.width*b.height)));
     canvas.width=Math.round(b.width*scale);
     canvas.height=Math.round(b.height*scale);
@@ -45,7 +63,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     const W=canvas.width,H=canvas.height;
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
     if(forest.naturalWidth){
-      ctx.globalAlpha=.42/camera.zoom;
+      ctx.globalAlpha=.703/Math.pow(camera.zoom,.92)*Math.min(1,time*.86);
       ctx.drawImage(forest,0,0,W,H);
       ctx.globalAlpha=1;
     }
@@ -60,9 +78,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
         ink.globalCompositeOperation="copy";
         ink.drawImage(frame,0,0,plate.width,plate.height);
         ink.globalCompositeOperation="destination-in";
-        for(const g of [fadeX,fadeY]){
-          ink.fillStyle=g;ink.fillRect(0,0,plate.width,plate.height);
-        }
+        ink.drawImage(matte,0,0);
         at=mark;
       }
       ctx.save();
@@ -161,11 +177,10 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     }else if(now-painted<30 && painted>=0 && !reduced.matches&&lens.zoom===1)return;
     painted=now;draw();
   }
-  resize();
   forest.onload=draw;
-  forest.src="alpine.webp";
+  resize();
   poster.onload=draw;
-  poster.src="fir.webp?v=noel4k1";
+  poster.src="fir.webp?v=valley1";
   video.muted=video.defaultMuted=video.playsInline=true;
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");

@@ -49,14 +49,15 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
   .scene .switch{height:38px;width:38px}
 }
 @media(orientation:landscape) and (max-height:540px){
-  #tree-frame{inset:6px 43% 9px 0}
+  #tree-frame{inset:4svh 43% 6svh 0}
   .dedication,.drag-note{left:52%;right:3%}
   .dedication{top:28%;height:30%}
   .greeting{font-size:clamp(30px,5.3vw,59px)}
-  .drag-note{top:65%;bottom:auto;font-size:clamp(12px,2.1vw,15px);letter-spacing:.06em}
+  .drag-note{top:77%;bottom:auto;font-size:clamp(12px,2.1vw,15px);letter-spacing:.06em;
+    background:radial-gradient(ellipse closest-side,#01091ac7,#020e227d 76%,transparent)}
   .drag-note i{display:none}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition:none!important}}
 .scene {
   --tool:42px;
   --gutter:max(14px,env(safe-area-inset-right));
@@ -115,7 +116,6 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 @media(orientation:landscape) and (max-height:540px) and (min-width:610px){
   #zoom-reset {left:calc(max(14px,env(safe-area-inset-left)) + 48px);transform:none}
 }
-@media(prefers-reduced-motion:reduce){.view-tools,.view-tools button{transition:none}}
 
 
 /* Let the inscription, interface and framing scale together on big screens. */

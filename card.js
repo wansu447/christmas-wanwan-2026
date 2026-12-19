@@ -179,7 +179,7 @@
   };
   function ready(){
     try{
-      renderer=window.WinterRenderer(canvas,zone,wishes.project);
+      renderer=window.WinterRenderer(canvas,zone,wishes.project,invalidate);
       canvas.addEventListener("webglcontextlost",ev=>{
         ev.preventDefault();
         if(liveCanvas===canvas)makeFallback();
