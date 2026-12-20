@@ -85,10 +85,26 @@ float pool(vec2 p,float offset){
   vec2 d=p-2.055*vec2(sin(a),cos(a));
   return .83*exp(-6.4*dot(d,d))+.21*exp(-1.72*dot(d,d));
 }
+// Project each lantern onto the ice. Rear lanterns disappear behind
+// the snow bank and oblique reflections break into short, fine streaks.
+float glimmer(vec2 q,float offset){
+  float a=clock.z+.44+offset*TAU;
+  float z=2.055*cos(a);
+  float x=2.055*sin(a)*15./(15.3353-.99373*z);
+  float below=-q.y-3.79+.136*x*x;
+  float lobe=smoothstep(-.15,1.8,z)*smoothstep(-.23,.15,below)*exp(-max(0.,below)*3.85);
+  float w=abs(q.x-x+.023*sin(71.*q.y+5.*x+clock.x*.62));
+  return lobe*(.89*bell(w*9.7)+.29*bell(w*3.65));
+}
 vec3 drift(vec2 q,vec3 color,float growth){
   float z=(15.3353*q.y+44.7181)/(.99373*q.y-1.6765);
   vec2 p=vec2(q.x*(15.3353-.99373*z)/15.,z);
   float d=length(p);
+  if(q.y< -2.91&&q.y> -5.13&&d>2.4){
+    float light=glimmer(q,0.)+glimmer(q,.4)+glimmer(q,.7);
+    float ripple=hash(floor(vec2(q.x*5.+8.*q.y,q.y*110.)));
+    color+=vec3(.72,.375,.089)*light*(.205+.87*ripple*ripple)*growth;
+  }
   if(d>3.35)return color;
   float ridge=snowGrain(p*2.3);
   float clump=snowGrain(p*7.1);
@@ -124,7 +140,7 @@ void main(){
   vec2 st=vec2(side+(screen.x-side)*width,.022+screen.y*.946);
   vec3 nearPines=texture2D(forest,st).rgb;
   float detail=smoothstep(1.,2.15,zoom);
-  float coast=mix(.688,.575,valley.x);
+  float coast=mix(.727,.63,valley.x);
   float opening=smoothstep(.07,1.52,t);
   vec2 pos=screen;
   // Mountain parallax stays subtle, independently of manual tree rotation.
@@ -135,26 +151,36 @@ void main(){
   pos.x+=.00069*ripple*water;
   vec3 view=texture2D(town,pos).rgb;
   float light=max(0.,view.r-view.b);
-  view*=.71+.28*light+.087*smoothstep(.53,.7,pos.y);
+  view*=.81+.33*light+.072*smoothstep(.53,.7,pos.y);
   view+=vec3(1.,.62,.19)*light*(.16+.14*sin(235.*pos.x+t*2.38)+water*.12*ripple);
-  view*=1.-.33*smoothstep(.7,1.,edge);
+  view*=1.-.19*smoothstep(.71,1.,edge);
   view*=1.-.34*smoothstep(.79,1.,screen.y);
   float focusWidth=mix(.31,.83,valley.x);
   float dim=.35+.65*smoothstep(.015,focusWidth,edge);
+  // Moonlit haze drifts parallel to the distant shore. Keep the clock
+  // and cottage windows warm as the mist passes in front of the trees.
+  float mist=0.;
+  if(abs(pos.y-coast)<.14){
+    float u=pos.x*6.8+.026*t;
+    float bank=sin(1.73*u)+.44*sin(4.13*u-.13*t);
+    mist=bell((pos.y-coast+.023+.012*bank)*29.)*(.43+.27*bank);
+    mist+=.38*bell((pos.y-coast+.055+.019*sin(u*2.+t*.066))*22.);
+  }
+  view+=vec3(.069,.101,.137)*mist*(1.-smoothstep(.025,.17,light));
   vec3 color=view*dim*opening*valley.y;
-  color+=nearPines*(.42*smoothstep(.68,.995,edge)+.32*(1.-opening))*mix(.9,.49,valley.x);
-  if(screen.y<.44)color+=opening*valley.y*(polarLight(screen,t)*.78+shootingStar(screen,t));
-  color*=1.-.63*detail;
+  color+=nearPines*(.25*smoothstep(.79,.995,edge)+.20*(1.-opening))*mix(.83,.37,valley.x);
+  if(screen.y<.44)color+=opening*valley.y*(polarLight(screen,t)*(.31+.048*cos(t*.33))*(.46+.54*screen.x)+shootingStar(screen,t)*.8);
+  color*=1.-.77*detail;
   color+=vec3(.003,.009,.032)+vec3(.005,.044,.080)*exp(-d*d*.68);
   color+=vec3(.009,.027,.051)*exp(-distance(q,vec2(1.1,1.38))*.65);
   float haze=exp(-abs(y+.58)*.7-x*x*.096);
-  color+=vec3(.015,.039,.065)*haze;
+  color+=vec3(.011,.023,.037)*haze;
   float crown=clock.w;
   float h=exp(-length(q-vec2(0.,3.19))*.86);
   color+=vec3(.16,.08,.014)*h*crown;
   float growth=smoothstep(-1.06,.84,clock.y);
   color+=vec3(.089,.045,.01)*exp(-.57*length(vec2(x,y+1.17)))*growth;
-  color+=vec3(.059,.122,.217)*smoothstep(2.46,3.42,-y)*exp(-abs(y+3.55)*1.98)*(.36+.64*l);
+  color+=vec3(.037,.075,.122)*smoothstep(2.46,3.42,-y)*exp(-abs(y+3.55)*1.98)*(.36+.64*l);
   if(y< -2.02&&abs(x)<3.54&&growth>.0)color=drift(q,color,growth);
   // The first point of light expands into the crown.
   float z=length(q);
@@ -258,7 +284,7 @@ void main(){
     float jewel=.5+.5*cos(5.6*r.x+4.1*r.y+clock.x*.76);
     lit=vec3(.14,.006,.028)+base*(.19+.57*jewel);
     lit+=vec3(1.,.75,.52)*pow(max(0.,dot(r,normalize(vec3(-.43,.72,.5)))),24.);
-  }else if(m>16.5){
+  }else if(m>16.5&&m<17.5){
     vec2 st=vInfo.xy;
     float f=.94+.041*sin(7.3*clock.x+p.z*4.)+.02*sin(13.3*clock.x+p.x*11.);
     float shade=pow(max(0.,sin(3.14159*st.x)*sin(3.14159*st.y)),.44);
@@ -266,7 +292,7 @@ void main(){
     float candle=exp(-q.x*q.x*39.-q.y*q.y*9.);
     lit=mix(vec3(.54,.141,.014),base,shade)*f+vec3(.42,.44,.41)*candle*f;
     lit+=vec3(.34,.197,.12)*smoothstep(.94,1.,cos(23.*st.x+4.*st.y))*shade;
-  }else if(m>13.5){
+  }else if(m>13.5&&m<17.5){
     if(dot(n,v)<0.)n=-n;
     vec3 r=reflect(-v,n);
     float nv=clamp(dot(n,v),0.,1.);
@@ -281,15 +307,16 @@ void main(){
       // two narrow threads of gold follow the bias of the ribbon.
       vec2 uv=vInfo.xy;
       float nap=pow(1.-nv,1.6);
-      float glint=pow(max(0.,dot(n,normalize(key+v))),9.);
+      float glint=pow(max(0.,dot(n,normalize(key+v))),14.);
       float light=.44+.48*keyLight+.14*n.y+.39*glint;
-      lit=base*light+vec3(.55,.071,.075)*nap+.087*beam;
-      lit+=vec3(.29,.05,.04)*glint*(.3+.7*abs(n.y));
+      float napLight=.92+.065*cos(uv.x*18.+sin(uv.y*4.3));
+      lit=base*light*napLight+vec3(.434,.089,.102)*nap+.058*beam;
+      lit+=vec3(.22,.045,.045)*glint*(.3+.7*abs(n.y));
       float seam=abs(uv.x-.5);
       float thread=1.-smoothstep(.012,.034,abs(seam-.438));
       thread+=.55*smoothstep(.472,.49,seam);
       vec3 filigree=warm*(.53+.55*keyLight+.21*nap)+beam*.69;
-      lit=mix(lit,filigree,thread);
+      lit=mix(lit,filigree,thread*.86);
     }else if(m<15.5){
       // Spun gold curving from the domed shoulder to the engraved lip.
       float y=vInfo.y;
@@ -319,7 +346,7 @@ void main(){
     if(tex.a<.28)discard;
     coverage=smoothstep(.21,.72,tex.a);
     vec3 radial=normalize(vec3(p.x,.37,p.z));
-    vec3 light=vec3(.34,.45,.50)+vec3(.32,.38,.39)*max(0.,dot(radial,key));
+    vec3 light=vec3(.311,.39,.428)+vec3(.34,.43,.446)*max(0.,dot(radial,key));
     light+=vec3(.19,.31,.36)*pow(1.-clamp(radial.z,0.,1.),2.);
     float axial=atan(p.z,p.x)+clock.z;
     float lightPool=pow(max(0.,.5+.5*cos(axial*5.+sin(5.4*p.y)*2.+1.2)*sin(p.y*13.+1.9)),3.);
@@ -327,20 +354,29 @@ void main(){
     float chased=.5+.5*sin(axial*2.+6.1*p.y-clock.x*1.76);
     light+=vec3(.81,.46,.15)*lightPool*(.76+.61*chased);
     light+=vec3(.16,.21,.23)*smoothstep(.15,.91,tex.g)*abs(n.z);
-    lit=tex.rgb*base*light*occlusion*(.88+.21*abs(n.y));
-    lit+=vec3(.133,.072,.012)*lightPool*base.r;
+    lit=tex.rgb*base*light*occlusion*(.919+.23*abs(n.y));
+    lit+=vec3(.134,.079,.026)*lightPool*base.r;
     // A cold rim on the exposed needles, warm speckles near the bulbs.
     float frost=max(0.,tex.b-.64*tex.g);
     float tip=smoothstep(.66,1.06,base.g)*(.27+.73*abs(n.y));
     lit+=vec3(.32,.55,.77)*tip*(.06+frost)*(.32+.68*(1.-abs(n.z)));
     lit+=vec3(.24,.15,.035)*lightPool*tip*pow(max(0.,abs(n.x)),4.);
-    float powder=smoothstep(.39,.77,tex.r)*smoothstep(.51,.91,tex.b);
+    float powder=smoothstep(.39,.74,tex.r)*smoothstep(.52,.89,tex.b);
     vec3 snowLight=vec3(.56,.72,.89)+.37*key.z+lightPool*vec3(.39,.17,.05);
     lit=mix(lit,snowLight*(.51+.51*tip)*occlusion,powder*.87);
     if(m>10.5)lit+=vec3(.12,.17,.115)*pow(vInfo.y,3.);
   }else{
     if(m>4.5&&m<5.5&&dot(n,v)<0.)n=-n;
     if(m>7.5&&m<8.5&&dot(n,v)<0.)n=-n;
+    // Twisted ribs on a few blown-glass baubles. The relief fades at
+    // the poles and at a distance to avoid aliasing on small screens.
+    if(m>17.5){
+      float phase=10.*TAU*(vInfo.x+.184*vInfo.y);
+      float depth=smoothstep(51.,240.,frame.z)*smoothstep(0.,.23,min(vInfo.y,1.-vInfo.y));
+      vec3 tangent=normalize(vec3(n.z,.0001,-n.x));
+      n=normalize(n+depth*.191*sin(phase)*(tangent+.25*cross(n,tangent)));
+      base*=1.-depth*.18*pow(.5+.5*cos(phase),4.);
+    }
     float nv=max(0.,dot(n,v)),sky=max(0.,n.y),lambert=max(dot(n,key),0.);
     float rim=pow(1.-clamp(nv,0.,1.),3.);
     float side=max(0.,dot(n,normalize(vec3(.9,.4,-.6))));
@@ -376,7 +412,7 @@ void main(){
         inlay=max(band,spark);
         base=mix(base,vec3(1.,.68,.22),inlay);
       }
-      if(m>12.5){
+      if(m>12.5&&m<13.5){
         // Cloisonné keepsakes. Wrap gold scallops, fine cords and six-point
         // snow crystals in the local UVs, so the engraving turns with the ball.
         vec2 uv=vInfo.xy;
@@ -475,7 +511,12 @@ void main(){
     amp*=(.254+sh*.51+pow(chase,14.)*.67)*(1.-.44*smoothstep(1.06,2.6,zoom));
     if(k==14.)amp*=pow(sh,5.);
     if(k==3.)s*=(1.+.42*sh)/pow(zoom,.19);
-    amp*=1.-.81*smoothstep(.64,.985,u);
+    // Keep the initial flourish, then let the ornaments show through the
+    // near side of the helix. Pins and their engraved faces stay legible.
+    float front=smoothstep(-.12,.51,p.z);
+    float close=smoothstep(1.,2.78,zoom);
+    amp*=1.-smoothstep(4.52,6.45,t)*(.13+.32*front+.23*close);
+    amp*=1.-.84*smoothstep(.64,.985,u);
     amp*=smoothstep(-.49,.29,wave);
     wave=4.;
   }else if(k==17.){
@@ -506,7 +547,7 @@ void main(){
     p.x+=.035*sin(f*5.+t*(.24+z*.29))+.029*sin(f+t*.62);
     p.y=fall*2.-1.;
     amp*=smoothstep(0.,.12,fall)*(1.-smoothstep(.85,1.,fall));
-    amp*=(.45+.49*sh)*(.33+.67*smoothstep(.24,.92,abs(p.x)));
+    amp*=(.39+.42*sh)*(.28+.64*smoothstep(.27,.92,abs(p.x)));
     if(k==7.)s*=.32+.96*z*z;
     wave=2.;
   }else if(k==12.){
@@ -565,7 +606,7 @@ void main(){
     if(k==1.||k==2.){
       float pulse=pow(.5+.5*sin(p.y*3.3-t*2.82),7.);
       amp*=.67+.21*sh+.39*pow(sh,6.)+.32*pulse;
-      if(k==1.)s*=.98+.13*pulse;
+      if(k==1.)s*=.925+.098*pulse;
       else s/=pow(zoom,.24);
     }
     if(k==5.)amp*=.12+.92*pow(sh,10.);
@@ -600,9 +641,9 @@ void main(){
   float a=1.;
   vec3 c=vColor.rgb;
   if(k==1.){
-    float v=1.-smoothstep(.08,.59,r);
-    c=mix(c,vec3(1.,.98,.81),v);
-    a=v+.4*exp(-3.*r);
+    float core=1.-smoothstep(.01,.28,r);
+    c=mix(vec3(1.,.54,.119),mix(c,vec3(1.,.96,.76),.69),1.-smoothstep(.05,.43,r));
+    a=.9*core+.46*exp(-3.9*r);
   }else if(k==2.||k==13.||k==20.)a=pow((1.-r),3.)/(1.+r*10.);
   else if(k==5.||k==14.||((k==18.||k==19.)&&vKind.y<1.43)){
     vec2 l=abs(q);
@@ -655,7 +696,7 @@ void main(){
     float crest=pow(.5+.5*cos(TAU*(u*3.-.21*t)),10.);
     float front=smoothstep(-.14,.6,cos(a));
     float visible=mix(1.,.22,front*(1.-smoothstep(.4,.93,abs(sin(a)))));
-    alpha*=visible*(.42+.78*crest)*smoothstep(0.,.092,u)*(1.-smoothstep(.79,.982,u));
+    alpha*=visible*(.353+.72*crest)*smoothstep(0.,.092,u)*(1.-smoothstep(.79,.982,u));
     alpha*=smoothstep(-.62,.33,clock.y-rise);
     size*=1.085+.41*crest;
   }else if(k==1.){
@@ -668,13 +709,13 @@ void main(){
     float age=max(0.,head-tail);
     float r=(.11+age*(3.47-age*.78))*(.76+.46*fract(id*.284));
     float s=(.021+.28*tail+.14*age)*p.z;
-    float fall=6.04+age*(1.19+1.28*fract(id*.173)-8.12*age);
+    float fall=6.04+age*(.11+1.32*fract(id*.173)-7.41*age);
     a+=.51*age+.09*sin(t*.71+id);
     world=vec3(sin(a)*r+s*cos(phase),fall+s*sin(phase),cos(a)*r);
-    alpha*=smoothstep(4.12,4.94,t)*smoothstep(.04,.21,age)*(1.-smoothstep(.72,1.,head));
+    alpha*=.76*smoothstep(4.12,4.94,t)*smoothstep(.085,.305,age)*(1.-smoothstep(.72,1.,head));
     alpha*=(1.-3.99*tail)*(.48+.68*abs(sin(a)));
     if(cos(a)>0.)alpha*=mix(.21,1.,smoothstep(.32,.81,abs(sin(a))));
-    size*=1.39-tail*2.;
+    size*=1.15+.19*smoothstep(.14,.48,age)-tail*2.;
   }else if(k==2.){
     // Light reflected in the snow curls around the gifts at ground level.
     float a=TAU*(p.x+.037*t);
@@ -684,7 +725,7 @@ void main(){
     float lift=p.z*p.z*p.z*(.03+outward*.46)*(.5+.5*sin(a*3.+t+phase));
     world=vec3(sin(a)*r,.035+.087*(w+1.)+lift,cos(a)*r);
     alpha*=smoothstep(1.12,2.31,t)*(.25+.9*flicker)*(1.-smoothstep(.4,1.,outward));
-    alpha*=.19+.62*smoothstep(.0,.1,outward);
+    alpha*=.113+.48*smoothstep(.0,.1,outward);
     size*=1.09;
   }else if(k==3.){
     // Behind the branches, two long windblown banks cross the clearing.
@@ -697,7 +738,7 @@ void main(){
     float spread=(p.y-.5)*(.06+.51*pow(fract(p.z*3.6),1.63));
     y+=spread+.049*sin(phase+t*.81);
     gl_Position=vec4(x,y,.74,1.);
-    alpha*=smoothstep(1.41,3.16,t)*(.19+.28*tall)*smoothstep(.05,.73,abs(x));
+    alpha*=smoothstep(1.41,3.16,t)*(.084+.142*tall)*smoothstep(.12,.7,abs(x));
     alpha*=.62+.93*pow(flicker,4.);
     size*=1.12;
   }else{
@@ -872,7 +913,7 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
     const tall=w/h<.98;
     if(layout!==tall){
       layout=tall;
-      changeLandscape(tall?"almanac-tall.webp":"almanac-wide.webp",()=>{
+      changeLandscape(tall?"selene-tall.webp":"selene-wide.webp",()=>{
         portrait=tall;
         if(loadedAt<0)loadedAt=performance.now();
       });
@@ -951,6 +992,8 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
     for(let n=3;n<6;n++)gl.disableVertexAttribArray(n);
     gl.enable(gl.BLEND); gl.depthMask(false);
     bind(dust,t,angle,hit);
+    // Screen blending preserves colour in dense star trails.
+    gl.blendFunc(gl.ONE_MINUS_DST_COLOR,gl.ONE);
     drawLayer("floor");drawLayer("air");drawLayer("tree");drawLayer("trail");
     bind(flight,t,angle,hit);
     if(t>1.12){

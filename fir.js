@@ -329,7 +329,7 @@
       let previous;
       for(let i=0;i<1120;i++){
         const f=i/1119, a=f*TAU*4.35-.38;
-        const h=.7+4.85*f, v=Math.abs(sin(a*3));
+        const h=.7+4.85*f, v=(sqrt(sin(a*3)**2+.012)-.10954)/.8965;
         const y=h-(.154+j*.085)*v*(1-f*.68)-j*.023;
         const p=radial(a,profile(y)+.032+.034*v,y);
         if(level>0&&i%3===0){
@@ -402,7 +402,7 @@
       }
     }
     function velvet(at,phase){
-      const garnet=[.76,.016,.056],cherry=[.93,.023,.067];
+      const garnet=[.614,.021,.063],cherry=[.784,.032,.085];
       const pleats=level?8:4;
       for(const side of [-1,1]){
         const turn=.09*sin(phase+side), end=1.74+side*.19;
@@ -544,7 +544,7 @@
       }else rod(cap,add(cap,[0,.046,0]),.004,.004,gold,3,4);
       const note=keepsakes.findIndex(item=>item.p===p),special=note>=0;
       // Four of the twelve sealed ornaments carry the deer miniature.
-      const material=special?([1,6,8,9].includes(note)?6:13):i%5===3?7:i%6===2?6:4;
+      const material=special?([1,6,8,9].includes(note)?6:13):i%5===3?7:i%6===2?6:i%4===0?18:4;
       const enamel=special?(i%2?cranberry:[.018,.31,.28]):material===6?
         [cranberry,[.029,.197,.37],red][Math.floor(i/6)%3]:color;
       // Keep the silhouette smooth even for a full-screen ornament.
@@ -581,20 +581,28 @@
         const width=.193+.53*pow(sin(PI*u),.62)*(1.-.44*u);
         for(let k=0;k<cols;k++){
           const a=TAU*(k+j*.48)/cols,w=PI/cols;
-          const base=point(a,width*.49,y+.228),l=point(a-w,width*.92,y-.039);
-          const r=point(a+w,width*.92,y-.039),v=point(a,width*1.03,y-.158);
-          const top=point(a,width,y-.005);
-          const tint=scale(honey,.63+.43*winterFruit());
-          room();
-          const facet=(a,b,c,col)=>{
-            const id=vs.length/stride,n=norm(cross(sub(b,a),sub(c,a)));
-            for(const p of [a,b,c])put(p,n,col,0,0,2);
-            is.push(id,id+1,id+2);
-          };
-          facet(base,l,top,tint);facet(base,top,r,scale(tint,.68));
+          const tint=scale(honey,.67+.39*winterFruit());
           const snowy=j<3&&winterFruit()<.7;
-          facet(top,l,v,snowy?ice:scale(tint,1.19));
-          facet(r,top,v,snowy?scale(ice,.94):tint);
+          // Curved woody scales, with frost restricted to the turned-up lip.
+          const count=level?6:4;
+          room();
+          const root=vs.length/stride;
+          for(let g=0;g<4;g++){
+            const v=[0,.62,.87,1][g];
+            for(let b=0;b<=count;b++){
+              const u=b*2/count-1;
+              const angle=a+w*u*(.54+.51*v),shift=cos(angle*3.2+j*1.5);
+              const p=point(angle,width*(.49+.67*v-.10*v*v-.103*u*u),y+.201-.355*v+.119*v*u*u+.012*shift);
+              const n=norm(sub(at(sin(angle),-.31+.82*v-.33*u*u,cos(angle)),at(0,0)));
+              const rim=snowy&&g===3&&shift>-.59;
+              const color=rim?scale(ice,.73+.2*shift):scale(tint,(.31+.87*v)*(.99-.24*u*u));
+              put(p,n,color,b/count,v,2);
+              if(g&&b){
+                const index=root+g*(count+1)+b;
+                is.push(index-count-2,index-count-1,index,index-count-2,index,index-1);
+              }
+            }
+          }
         }
       }
     }
@@ -718,14 +726,22 @@
       for(const p of [a,b,c])put(p,normal,col,0,0,8);
       is.push(start,start+1,start+2);
     };
+    // Eight long and short points echo the jewel on the case. Double
+    // bevels and polished ribs let the gold and pearl catch light in turn.
     const edge=(i,z,sc=1)=>{
-      const a=i*PI/5, r=(i%2?.162:.377)*sc;
+      const a=i*PI/8;
+      const r=(i%2?.108:i%4?.268:i%8?.348:i%16?.33:.414)*sc;
       return [r*sin(a),starY+r*cos(a),z];
     };
-    for(const sign of [-1,1])for(let i=0;i<10;i++){
-      const a=edge(i,sign*.036,.92), b=edge(i+1,sign*.036,.92), p=edge(i,0),q=edge(i+1,0);
-      face([0,starY,.152*sign],a,b,i%2?[1,.72,.22]:[1,.91,.52]);
-      face(a,b,p,pearl);face(p,b,q,pearl);
+    const whiteGold=[1,.891,.64],champagne=[1,.705,.288];
+    for(const sign of [-1,1])for(let i=0;i<16;i++){
+      const a=edge(i,sign*.024,.922),b=edge(i+1,sign*.024,.922);
+      const p=edge(i,0),q=edge(i+1,0);
+      const c=edge(i,sign*.058,.68),d=edge(i+1,sign*.058,.68);
+      const gleam=i%2?whiteGold:champagne;
+      face([0,starY,.15*sign],c,d,gleam);
+      face(a,b,d,gleam);face(a,d,c,i%2?[1,.97,.8]:[.93,.57,.19]);
+      face(a,b,p,pearl);face(p,b,q,gold);
     }
     // A gold bezel with a small faceted garnet recalls the clasp on the cover.
     for(let i=0;i<10;i++){
@@ -739,14 +755,16 @@
       for(const p of [c,d,center])put(p,n,i%2?cranberry:red,0,0,12);
       is.push(id,id+1,id+2);
     }
-    // Raised rolled cord and tiny granules follow the outline of the star.
     if(level>0){
-      for(let i=0;i<10;i++){
-        const a=edge(i,.042,.918),b=edge(i+1,.042,.918);
-        rod(a,b,.0045,.0045,gold,3,6);
-        ellipsoid(a,[.009,.009,.009],pearl,3,8,6);
-        const bead=[.071*sin(i*TAU/10),starY+.071*cos(i*TAU/10),.177];
-        ellipsoid(bead,[.012,.012,.012],gold,3,8,6);
+      for(let i=0;i<16;i++){
+        const a=edge(i,.029,.922),b=edge(i+1,.029,.922);
+        rod(a,b,.0043,.0043,gold,3,6);
+        if(i%2===0){
+          rod(edge(i,.14,.18),edge(i,.059,.69),.0052,.0026,pearl,3,5);
+          ellipsoid(edge(i,.066,.676),[.011,.011,.011],pearl,4,8,6);
+        }
+        const bead=[.075*sin(i*TAU/16),starY+.075*cos(i*TAU/16),.172];
+        ellipsoid(bead,[.01,.01,.01],pearl,4,8,6);
       }
     }
     flush();

@@ -64,11 +64,10 @@
     a:rand()*TAU,v:.25+rand(),z:rand(),lag:rand()*.37,ray:i%19===0
   }));
   const facets=[
-    [.241,.208],[.719,.166],[.098,.398],[.874,.587],[.223,.746],[.828,.742],
-    [.147,.867],[.336,.804],[.736,.873],[.811,.819],[.255,.954],[.642,.974],
-    [.393,.341],[.439,.39],[.512,.446],[.314,.51],[.55,.502],[.61,.585],
-    [.208,.352],[.185,.426],[.211,.52],[.808,.458],[.792,.512],[.736,.484],
-    [.695,.369],[.658,.298],[.577,.336],[.46,.195],[.596,.157],[.284,.23]
+    [.23,.137],[.749,.106],[.092,.405],[.88,.581],[.181,.739],[.816,.74],
+    [.178,.922],[.309,.889],[.626,.835],[.769,.81],[.261,.955],[.666,.96],
+    [.347,.497],[.441,.323],[.533,.391],[.661,.613],[.248,.274],[.224,.426],
+    [.21,.504],[.784,.428],[.715,.43],[.777,.391],[.474,.671]
   ];
 
   // A printed brass chapter ring. Distances are per thousand units of
@@ -86,7 +85,6 @@
     const golds=["#7f4720","#d9a255","#fff1b3","#aa6d30","#edc176","#ffefb3","#be833d","#75401a","#ffd183","#fff6c5","#af7335"];
     const metal=stop(c.createLinearGradient(-395,-314,408,328),golds);
     const reverse=stop(c.createLinearGradient(396,-273,-337,233),golds);
-    const blue=stop(c.createLinearGradient(-319,-444,217,378),["#061524","#163b4b","#041329","#061f2f","#030d18"]);
     const pale="#ffedb7",amber="#d9a965",dark="#512b10";
     const line=(p,color,width=1)=>{
       c.strokeStyle=color;c.lineWidth=width;c.stroke(p);
@@ -122,19 +120,15 @@
     }
     // A shallow gilded compass on the ice. It has the same contact point
     // as the reflected image, including when the case is off-centre.
-    c.save();c.translate(0,548);
+    c.save();c.translate(0,543);
     const footing=stop(c.createLinearGradient(-450,0,450,0),["#53351a50","#ffdd96a3","#6345287d","#deb574d1","#ffe7a6ed","#bb7e49aa","#754823ba","#eac6799c","#643f204d"]);
     function ellipse(r,e,start,end,color,thick){
       const p=new Path2D();p.ellipse(0,0,r,e,0,start,end);line(p,color,thick);
     }
-    c.save();c.scale(1,.115);halo(0,4,527,"#ffb03a66");halo(0,9,469,"#020b19eb");c.restore();
+    c.save();c.scale(1,.115);halo(0,4,527,"#ffb03a4d");halo(0,1,469,"#020b19e1");c.restore();
     ellipse(454,43,0,TAU,footing,2);
     ellipse(438,39,0,TAU,footing,.77);
     ellipse(501,51,-.93,4.1,footing,1);
-    for(let i=0;i<90;i++){
-      const a=TAU*i/90;
-      pearl(484*cos(a),48.4*sin(a),i%5===0?1.8:.73,footing);
-    }
     for(const sign of [-1,1]){
       c.save();c.scale(sign*.861,1);
       path("M483 0 L524 -3 553 0 524 3Z",metal);
@@ -142,75 +136,36 @@
       c.restore();
     }
     c.restore();
-    // Bevels alternate a cold occlusion line and a warm edge. A dark
-    // enamel channel between the two rows carries the moving stars.
-    const shade=c.createRadialGradient(0,0,411,0,0,559);
-    shade.addColorStop(0,"#010613d1");shade.addColorStop(.49,"#03111b9e");shade.addColorStop(1,"#07131d00");
-    pearl(0,0,559,shade);
-    arc(449,"#010516c4",65);
-    arc(448.5,blue,53);
-    arc(420,"#663719",5);
-    arc(421,metal,3.4);arc(423,reverse,1);
-    arc(429,metal,1);arc(439,"#d9a968aa",.85);
-    arc(464,"#debd7f9e",1);arc(469,reverse,1.42);
-    arc(476,dark,4);arc(475.6,metal,3.12);arc(477.25,reverse,.89);
-    arc(481.5,"#ebc98a7d",.88);
-    for(let j=0;j<360;j++){
-      const t=TAU*j/360,s=sin(t),l=-cos(t);
-      const height=j%15===0?10:j%5===0?6.5:2.8,r=430;
-      const p=new Path2D();p.moveTo(r*s,r*l);p.lineTo((r+height)*s,(r+height)*l);
-      line(p,j%5===0?metal:"#e5bb6aa5",j%5===0?1.52:.93);
-      if(j%2===0)pearl(s*472,l*472,j%10===0?1.92:1.13,reverse);
-    }
-    for(let i=-3;i<=3;i++){
-      const a=i*PI/6;
-      arc(506.5,"#eac47a8c",.9,a-.158,a+.158);
-      arc(501,"#ecce8759",.79,a-.244,a+.244);
-      for(const b of [a-.172,a+.172])pearl(sin(b)*506.5,-cos(b)*506.5,1.76,metal);
-    }
-    // Small hour settings. Alternate engraved leaves with cut rubies
-    // and a taller finial sitting precisely over the star in the snow.
-    function leaf(left,large){
-      c.save();c.scale(left,1);
-      path("M3 3 C19 -16 45 16 65 -2 C52 6 42 -5 34 -6 C17 -9 9 -5 3 3",reverse);
-      path("M6 7 C15 1 31 1 41 10 Q23 13 6 7Z",metal);
-      path("M5 6 C25 -20 40 1 49 -18 Q41 -11 33 -12 Q14 -16 5 6Z",metal);
-      if(large){
-        path("M4 -6 C50 -55 59 11 85 -20 C100 -39 68 -41 72 -25 C74 -20 81 -20 81 -26",null,metal,1.7);
-        path("M12 -13 Q24 -50 57 -44 Q37 -37 12 -13Z",reverse);
-        path("M41 -16 C50 -23 60 -17 62 -10 C57 -13 51 -11 41 -16Z",metal);
-        pearl(53,-44,2,pale);pearl(96,-18,2,metal);
-        path("M52 -7 C73 2 103 -21 127 -15",null,metal,1.42);
-      }
-      c.restore();
+    // A fine open brass arc leaves the hillside visible through the dial.
+    arc(424,metal,2.1,-2.32,2.32);
+    arc(430,"#ebc98a80",1,-2.26,2.26);
+    arc(472,reverse,1.6,-2.20,2.20);
+    for(let j=-64;j<=64;j++){
+      const t=j*PI/90,s=sin(t),l=-cos(t);
+      const h=j%15===0?10:j%5===0?6.5:3;
+      const p=new Path2D();p.moveTo(430*s,430*l);p.lineTo((430+h)*s,(430+h)*l);
+      line(p,j%5===0?pale:"#edc2839c",j%5===0?1.5:1);
     }
     for(let i=-4;i<=4;i++){
-      c.save();c.rotate(i*PI/6);c.translate(0,-477);
+      c.save();c.rotate(i*PI/6);c.translate(0,-472);
       if(!i){
-        c.save();c.translate(0,-11);
-        halo(0,0,72,"#ffb33e63");
-        leaf(-1,true);leaf(1,true);
+        halo(0,0,57,"#ffb33e51");
         for(let j=0;j<8;j++){
-          const tall=j%2===0;
-          const end=j===0?-71:tall?-42:-31;
-          path("M0 "+end+" L8 0H0Z",pale);
-          path("M0 "+end+" L-8 0H0Z",metal);
+          const end=j===0?-53:j%2?-18:-27;
+          path("M0 "+end+" L5 0H0Z",pale);
+          path("M0 "+end+" L-5 0H0Z",metal);
           c.rotate(PI/4);
         }
-        stone(0,0,10.72);
-        pearl(0,-79,2.32,pale);
-        c.restore();
+        stone(0,0,7.8);pearl(0,-61,1.94,pale);
       }else{
-        if(i%2===0){leaf(-1,false);leaf(1,false)}
-        path("M-19 0 Q-3 -3 0 -27 Q3 -3 19 0 Q3 4 0 14 Q-3 4 -19 0",metal);
-        if(i%2===0)stone(0,-1.6,5.36);
-        else pearl(0,-1.74,3.1,pale);
+        const k=i%2?.62:1;c.scale(k,k);
+        path("M-12 0 Q-2 -1 0 -17 Q2 -1 12 0 Q2 2 0 11 Q-2 2 -12 0",metal);
+        pearl(0,-1.3,2,pale);
       }
       c.restore();
     }
   }
-  // A turn of the enamel dial is slow. The streak nearest the cursor
-  // takes on more light without moving the inscription or the glass.
+  // Moving starlight follows the open arc and lifts away on activation.
   function heavens(t,e,alpha){
     const lift=ease((e+.025)/.72),radius=d*(.451+.062*lift);
     const phase=t*.044+lift*.43;
@@ -221,12 +176,12 @@
       const mark=i%6===0,minor=i%3===0;
       const a=i*TAU/72+phase;
       const ca=cos(a);
-      if(ca>-.624){
+      if(ca>-.59){
         const v=.58+.42*pow(.5+.5*sin(i*7.3+t*1.62),4);
-        ctx.globalAlpha=alpha*v*ease((ca+.62)*9);
+        ctx.globalAlpha=alpha*v*ease((ca+.59)*6);
         ctx.beginPath();
         if(mark||minor){
-          const k=d*(mark?.0113:.0084),mid=-radius;
+          const k=d*(mark?.0098:.0059),mid=-radius;
           ctx.moveTo(0,mid-k);
           ctx.quadraticCurveTo(k*.13,mid-k*.13,k*1.1,mid);
           ctx.quadraticCurveTo(k*.13,mid+k*.13,0,mid+k);
@@ -238,7 +193,7 @@
             ctx.lineWidth=max(d*.001,.36);ctx.stroke();
           }
         }else{
-          ctx.arc(0,-radius,max(d*.00225,.64),0,TAU);ctx.fill();
+          ctx.arc(0,-radius,max(d*.0019,.54),0,TAU);ctx.fill();
         }
       }
       ctx.rotate(TAU/72);
@@ -247,14 +202,14 @@
     for(let j=0;j<9;j++){
       const angle=(j-4)*PI/6;
       const pulse=pow(.5+.5*cos(t*1.36+j*2.2),12);
-      const r=(j===4?.488:.478)*d;
+      const r=.472*d;
       stamp(star,x+r*sin(angle),y-r*cos(angle),d*(.013+.03*pulse),alpha*(.11+.71*pulse));
     }
     for(let i=0;i<2;i++){
       const a=(i*PI+1.26+.3*t+2*lift)%TAU;
       if(cos(a)<-.47)continue;
       for(let j=0;j<37;j++){
-        const t=a-j*.006,r=.479*d;
+        const t=a-j*.006,r=.472*d;
         const k=(1-j/37);
         stamp(j===0?star:gold,x+r*sin(t),y-r*cos(t),d*(j===0?.041:.0035),k*k*alpha*.77);
       }
@@ -284,7 +239,7 @@
       const object=u*u+v*v<.176||Math.abs(u)<.387&&v>.309&&v<.56;
       if(object&&p.z<.84)continue;
       const twinkle=.5+.5*sin(t*(.85+p.r)+p.a);
-      const brightness=(.21+.55*twinkle)*fade*(object?.26:sy<y-.49*d?.64:1);
+      const brightness=(.18+.44*twinkle)*fade*(object?.26:sy<y-.49*d?.64:1);
       if(p.z>.924)stamp(lens,sx,sy,6+11*p.r,brightness*.46);
       else stamp(p.warm?gold:snow,sx,sy,(.65+depth*(.92+2.25*p.r))*min(1.35,d/368),brightness);
     }
@@ -303,7 +258,7 @@
       const v=chord*q;
       if(v>.648)continue;
       const shine=.6+.38*cos(p.phase+t*2.16);
-      const alpha=(1-q*q)*a*(z>0?.92:.4)*shine;
+      const alpha=(1-q*q)*a*(z>0?.72:.33)*shine;
       stamp(snow,x+.4*d*u,y+.4*d*v,d*(.0018+.003*p.r)*(1+z*.36),alpha);
     }
     for(let i=0;i<facets.length;i++){
@@ -316,12 +271,14 @@
     }
     const shine=.53+.47*sin(t*1.92);
     // Light from the ruby and distant star is reflected in the curved rim.
-    for(const v of [-.298,.434]){
+    for(const [u,v] of [[.012,-.283],[.007,.422]]){
       const b=v>0?1-shine:shine;
-      const light=a*(v>0?.48:1);
-      stamp(halo,x,y+v*d,d*(.095+.043*b),light*(.2+.39*b+hot*.15));
-      stamp(star,x,y+v*d,d*(.041+.072*b),light*(.39+.51*b));
+      const light=a*(v>0?.48:.78);
+      stamp(halo,x+u*d,y+v*d,d*(.081+.04*b),light*(.2+.39*b+hot*.15));
+      stamp(star,x+u*d,y+v*d,d*(.04+.068*b),light*(.39+.51*b));
     }
+    const kiss=pow(.5+.5*cos(t*1.53+.6),24);
+    stamp(star,x+.024*d,y+.029*d,d*(.013+.026*kiss),a*(.23+.66*kiss));
     // A narrow reflection moves along the edge of the curved glass.
     // Its position follows the pointer. The miniature stays optically still.
     for(let i=0;i<2;i++){
@@ -357,7 +314,7 @@
       const z=r*cos(angle);
       const sx=sin(angle)*r, sy=z*.19-.29*sx+.127+.05*sin(angle*2+t*.38)+jitter*cos(p.a+.57*t);
       if(z<0&&sx*sx+sy*sy<.176)continue;
-      const front=z>0?1:.61;
+      const front=z>0?.52:.6;
       const light=fade*front*(.23+trail*.77+.09*hot)*(.57+.42*sin(p.a*13.+t*2.7));
       const size=d*(p.bright?.017:.002+.0038*p.s);
       stamp(p.bright?star:gold,x+d*sx,y+d*sy,size,light);
@@ -369,10 +326,10 @@
     const r=min(d,unit*5.4);
     const charge=bell((e-.114)*12),crown=bell((e-.429)*18);
     const bloom=bell((e-.82)*8);
-    const foot=y+.441*d;
-    stamp(halo,x,foot,d*(.102+.115*charge),.57*charge);
-    stamp(star,x,foot,d*.158,charge*.92);
-    const start=2.329,junction=.215,flare=1-ease((e-.402)/.144);
+    const foot=y+.422*d,clasp=x+.007*d;
+    stamp(halo,clasp,foot,d*(.102+.115*charge),.57*charge);
+    stamp(star,clasp,foot,d*.158,charge*.92);
+    const start=2.20,junction=.215,flare=1-ease((e-.402)/.144);
     if(flare>0){
       const head=ease((e-.054)/.383);
       for(let j=0;j<115;j++){
@@ -381,14 +338,14 @@
         let X,Y;
         if(u<junction){
           const k=u/junction;
-          X=.465*sin(start)*k;Y=.441-(.441+.465*cos(start))*k*k;
+          X=.472*sin(start)*k;Y=.422-(.422+.472*cos(start))*k*k;
         }else{
           const a=start*(1-u)/(1-junction);
-          X=.465*sin(a);Y=-.465*cos(a);
+          X=.472*sin(a);Y=-.472*cos(a);
         }
         const life=pow(1-j/115,1.64)*flare;
         for(const sign of [-1,1]){
-          const vx=x+d*sign*X,vy=y+Y*d;
+          const vx=x+d*(sign*X+.007*(1-sat(u/junction))),vy=y+Y*d;
           const noise=j*.00023,phase=2.39*j+sign;
           stamp(gold,vx,vy,.0051*d,.62*life);
           stamp(j%19?gold:star,vx+noise*d*sin(phase),vy+noise*d*cos(phase),
@@ -400,13 +357,13 @@
         }
       }
     }
-    stamp(star,x,y-.488*d,d*.165,crown);
-    stamp(halo,x,y-.488*d,d*.15,crown);
+    stamp(star,x,y-.472*d,d*.165,crown);
+    stamp(halo,x,y-.472*d,d*.15,crown);
     const point=u=>{
       const drop=ease((u-.417)/.125),fly=ease((u-.523)/.34);
       const curve=sin(PI*fly);
-      return [x+(tx-x)*fly+d*(w>h?.027:.092)*curve,
-        y+(-.488+.19*drop)*d+(ty-y+.298*d)*fly-d*(w>h?.092:.023)*curve];
+      return [x+(tx-x)*fly+d*(.012*drop*(1-fly)+(w>h?.027:.092)*curve),
+        y+(-.472+.189*drop)*d+(ty-y+.283*d)*fly-d*(w>h?.092:.023)*curve];
     };
     const [sx,sy]=point(e);
     if(e>.402&&e<1.12){

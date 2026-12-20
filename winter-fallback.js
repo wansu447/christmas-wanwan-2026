@@ -5,7 +5,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const video = document.createElement("video");
   const poster = new Image();
   const forest = new Image();
-  const filmUrl = "winter-loop.mp4?v=valley1";
+  const filmUrl = "winter-loop.mp4?v=alpenglow1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
@@ -45,7 +45,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   function resize(){
     const b=canvas.getBoundingClientRect(), r=zone.getBoundingClientRect();
     if(!b.width||!b.height)return;
-    const source=b.width/b.height<.98?"almanac-tall.webp":"almanac-wide.webp";
+    const source=b.width/b.height<.98?"selene-tall.webp":"selene-wide.webp";
     if(forest.getAttribute("src")!==source)forest.src=source;
     const scale=Math.min(2.5,devicePixelRatio||1,Math.sqrt(2480000/(b.width*b.height)));
     canvas.width=Math.round(b.width*scale);
@@ -180,7 +180,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   forest.onload=draw;
   resize();
   poster.onload=draw;
-  poster.src="fir.webp?v=valley1";
+  poster.src="fir.webp?v=alpenglow1";
   video.muted=video.defaultMuted=video.playsInline=true;
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");
