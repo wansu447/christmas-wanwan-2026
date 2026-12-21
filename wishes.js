@@ -22,6 +22,27 @@ window.WinterWishes = function (scene) {
   const template = document.getElementById("wish-pin");
   const fallback = typeof dialog.showModal !== "function";
   let hinted = false, returnFocus;
+  // Only remember the opened ornaments while this card is on screen.
+  const sky=document.getElementById("wish-sky");
+  const rays=notes.map(()=>{
+    const marker=document.createElement("i");
+    sky.append(marker);
+    return marker;
+  });
+  let lit=0;
+  function illuminate(pin){
+    const star=rays[pins.indexOf(pin)];
+    if(!star||star.classList.contains("lit"))return;
+    star.classList.add("lit");
+    ++lit;
+    sky.setAttribute("aria-label","已点亮 "+lit+" 颗星，共 "+notes.length+" 颗");
+    if(lit===notes.length){
+      sky.classList.add("complete");
+      const greeting=dialog.querySelector(".wish-year");
+      greeting.lang="zh-CN";
+      greeting.textContent="十二颗星，都送给你";
+    }
+  }
   const pins = notes.map((text,i) => {
     const el = template.content.firstElementChild.cloneNode(true);
     el.setAttribute("aria-label","读挂球里的祝福，"+text.split("\n")[0]);
@@ -38,6 +59,7 @@ window.WinterWishes = function (scene) {
     dialog.style.setProperty("--from-x",pin.x-innerWidth/2+"px");
     dialog.style.setProperty("--from-y",pin.y-innerHeight/2+"px");
     pin.el.classList.add("read");
+    illuminate(pin);
     if(fallback){
       returnFocus = document.activeElement;
       scene.setAttribute("inert","");

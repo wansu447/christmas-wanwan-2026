@@ -163,9 +163,14 @@
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
   const wishes=window.WinterWishes(scene);
-  const parcel=window.WinterParcel(scene,()=>{
+  const parcel=window.WinterParcel(scene,again=>{
     if(!musicEnabled||!masterGain||audioContext?.state!=="running")return;
-    [76,83,88].forEach((pitch,i)=>note(pitch,audioContext.currentTime+.115*i,.9,.042));
+    const t=audioContext.currentTime;
+    if(again||reduceMotion.matches){note(83,t,.69,.029);return}
+    // Two tones for the bow, then a high overtone as the envelope rises.
+    for(const [pitch,delay,gain] of [[76,0,.024],[83,.49,.028],[88,.62,.036],[95,.91,.016]]){
+      note(pitch,t+delay,1.13,gain);
+    }
   });
   const modalOpen=()=>wishes.dialog.hasAttribute("open")||parcel.dialog.hasAttribute("open");
   let begin=0,pausedAt=0,loop=0,last=0;
