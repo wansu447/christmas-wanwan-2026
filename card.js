@@ -163,7 +163,11 @@
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
   const wishes=window.WinterWishes(scene);
-  const modalOpen=()=>wishes.dialog.hasAttribute("open");
+  const parcel=window.WinterParcel(scene,()=>{
+    if(!musicEnabled||!masterGain||audioContext?.state!=="running")return;
+    [76,83,88].forEach((pitch,i)=>note(pitch,audioContext.currentTime+.115*i,.9,.042));
+  });
+  const modalOpen=()=>wishes.dialog.hasAttribute("open")||parcel.dialog.hasAttribute("open");
   let begin=0,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
   const hit={x:0,y:0,time:-100,age:100};
@@ -252,6 +256,7 @@
     theta=reduceMotion.matches?.25:0;prevTime=0;rate=0;hold=0;manual=velocity=0;
     Object.assign(goal,{zoom:1,x:0,y:0});Object.assign(lens,goal);
     scene.classList.remove("view-ready");
+    parcel.reset();
     measure();controls();invalidate();
   }
   function aim(z,x,y,instant=false){
@@ -440,6 +445,7 @@
     const reduced=reduceMotion.matches;
     const t=reduced?8:elapsed;
     if(t>=4.7&&!scene.classList.contains("view-ready"))scene.classList.add("view-ready");
+    if(t>=7.8)parcel.reveal();
     if(modalOpen()||(reduced&&still&&!drag&&!lens.spinning))return;
     if(!reduced&&now-last<1000/72-1)return;
     const delta=Math.min(.09,Math.max(0,(now-last)/1000));
@@ -514,6 +520,7 @@
       resize();last=performance.now();
     }
   });
+  modalObserver.observe(parcel.dialog,{attributes:true,attributeFilter:["open"]});
   modalObserver.observe(wishes.dialog,{attributes:true,attributeFilter:["open"]});
   ready();
   resetCamera();
