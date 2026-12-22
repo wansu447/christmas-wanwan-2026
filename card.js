@@ -112,6 +112,11 @@
   score.addEventListener("play", () => {
     if (!opened || !musicEnabled || document.hidden) score.pause();
   });
+  // WebKit can rewind a looping MP3 and leave it paused at zero.
+  // startMusic also checks that the card is open, visible and unmuted.
+  score.addEventListener("seeked", () => {
+    if (score.loop && score.paused && score.currentTime < .05 && !score.error) startMusic();
+  });
   score.addEventListener("error", () => {
     if (opened && musicEnabled && score.error) playbackFailed();
   });
