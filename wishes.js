@@ -171,7 +171,8 @@ window.WinterWishes = function (scene) {
     if(layer.hidden)return null;
     let best=null,distance=1;
     for(const pin of pins){
-      if(pin.el.hidden || Number(pin.alpha)<.2)continue;
+      // Even a faint envelope at the edge of the tree is still visible.
+      if(pin.el.hidden || Number(pin.alpha)===0)continue;
       const dx=x-pin.x,dy=y-pin.y;
       const tip=pin.el.dataset.tip;
       if(tip && Math.abs(dy-.6*pin.ry)<16){
