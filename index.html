@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050d22">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-NgiFWnIsqi0r5JbmR4vMfK0AbyaP6QuRMpn7Zlw+AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>万万的圣诞星愿 · 2026</title>
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="starlight.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="night.css?v=alpenglow1">
-  <link rel="stylesheet" href="wishes.css?v=ribbon2">
-  <link rel="stylesheet" href="parcel.css?v=ribbon2">
+  <link rel="stylesheet" href="night.css?v=solace1">
+  <link rel="stylesheet" href="wishes.css?v=solace1">
+  <link rel="stylesheet" href="parcel.css?v=solace1">
   <link rel="preload" href="nocturne.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="foyer.css?v=alpenglow1">
+  <link rel="stylesheet" href="foyer.css?v=solace1">
 </head>
 <body>
   <div class="stage" id="stage">
@@ -87,6 +87,7 @@
           <span id="intro-hint">正在准备</span>
         </span>
       </button>
+      <button id="retry-load" type="button" class="invitation" hidden>加载中断，轻点重试</button>
     </section>
     <main class="scene" id="scene" aria-hidden="true" data-zoom="1">
       <canvas id="tree" role="img" aria-label="圣诞树在全景下自动旋转。双指或滚轮缩放，左右拖动旋转，上下拖动看细节。轻点带信封的挂球阅读祝福，双击恢复全景。"></canvas>
@@ -153,9 +154,9 @@
       </button>
       <div class="wish-star" aria-hidden="true"><img alt="" width="66" height="66" src="polaris.webp"></div>
       <h2 id="wish-title" aria-label="写给万万"><span lang="en">For Wanwan</span></h2>
-      <p id="wish-body"></p>
-      <div class="wish-sky" id="wish-sky" role="img" aria-label="树上的十二颗星"></div>
-      <div class="wish-year" lang="en">Christmas · 2026</div>
+      <p id="wish-body" aria-live="polite" aria-atomic="true"></p>
+      <div class="wish-sky" id="wish-sky" role="group" aria-label="树上的十二颗星"></div>
+      <div class="wish-year" lang="zh-CN">轻点星星，翻阅祝福</div>
     </div>
   </dialog>
   <dialog id="parcel" aria-labelledby="parcel-title" aria-describedby="parcel-message">
@@ -288,12 +289,113 @@
     </div>
   </dialog>
   <audio id="score" src="wanwan-nocturne.mp3" preload="auto" loop playsinline hidden></audio>
-  <script defer src="parcel.js?v=ribbon2"></script>
-  <script defer src="fir.js?v=alpenglow1"></script>
-  <script defer src="winter.js?v=alpenglow1"></script>
-  <script defer src="winter-fallback.js?v=alpenglow1"></script>
-  <script defer src="wishes.js?v=ribbon2"></script>
-  <script defer src="foyer.js?v=alpenglow1"></script>
-  <script defer src="card.js?v=firstsnow2"></script>
+  <script defer data-export="WinterFoyer" src="foyer.js?v=solace1"></script>
+  <script defer data-export="WinterParcel" src="parcel.js?v=ribbon2"></script>
+  <script defer data-export="FirModel" src="fir.js?v=alpenglow1"></script>
+  <script defer data-export="WinterRenderer" src="winter.js?v=alpenglow1"></script>
+  <script defer data-export="WinterFallback" src="winter-fallback.js?v=alpenglow1"></script>
+  <script defer data-export="WinterWishes" src="wishes.js?v=solace1"></script>
+  <script defer data-export="WinterCard" src="card.js?v=solace1"></script>
+  <noscript>
+    <style>
+      #stage{display:none}
+      html,body{background:#050d22}
+      noscript p{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#ffebbc;line-height:2}
+    </style>
+    <p>请开启 JavaScript<br>再刷新页面，点亮圣诞树。</p>
+  </noscript>
+  <!-- Keep this recovery code in the HTML so it still runs if every
+       download fails. Update its CSP hash above whenever this block changes. -->
+  <script>
+    // Recover once from a dropped file. The private URL fragment stays in this
+    // tab, including when the visitor elects to reload the page.
+    (() => {
+      "use strict";
+      const stage = document.getElementById("stage");
+      const start = document.getElementById("open-globe");
+      const retry = document.getElementById("retry-load");
+      const globe = document.querySelector(".globe");
+      const hint = document.getElementById("intro-hint");
+      const showRetry = () => {
+        if (!start.disabled) return;
+        start.hidden = true;
+        // This button must be reachable even if none of the styles arrived.
+        if (getComputedStyle(start).position !== "absolute" ||
+            getComputedStyle(document.getElementById("scene")).position !== "absolute") {
+          document.body.append(retry);
+          stage.style.display = "none";
+          retry.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;pointer-events:auto;width:16em;min-height:48px;color:#ffedbe;border:1px solid #ceab73;border-radius:3em;background:#082839;box-shadow:0 0 0 150vmax #050d22";
+        }
+        retry.hidden = false;
+      };
+      retry.addEventListener("click", () => location.reload());
+      const timeout = setTimeout(showRetry, 12000);
+
+      // A star in the glass remains visible if the front artwork cannot load.
+      let retried = false;
+      function lostGlobe() {
+        globe.parentElement.classList.add("art-missing");
+        if (retried) return;
+        retried = true;
+        globe.src = "nocturne.webp?retry=1";
+      }
+      globe.addEventListener("error", lostGlobe);
+      globe.addEventListener("load", () => globe.parentElement.classList.remove("art-missing"));
+      if (globe.complete && !globe.naturalWidth) lostGlobe();
+      if (!globe.complete) setTimeout(() => {
+        if (!globe.complete) globe.parentElement.classList.add("art-missing");
+      }, 1150);
+
+      // Retry only the fixed, local scripts and styles declared by the page.
+      function recover(node) {
+        return new Promise(resolve => {
+          const script = node.tagName === "SCRIPT";
+          const copy = document.createElement(script ? "script" : "link");
+          const url = new URL(script ? node.src : node.href);
+          url.searchParams.set("retry", "1");
+          copy.onload = copy.onerror = () => resolve();
+          if (script) copy.src = url.href;
+          else { copy.rel = "stylesheet"; copy.href = url.href; }
+          node.after(copy);
+        });
+      }
+      // A failed request may still leave an empty or unreadable CSSStyleSheet.
+      function styled(link) {
+        try { return !!link?.sheet?.cssRules.length; }
+        catch { return false; }
+      }
+      async function prepare() {
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
+        const missing = [
+          ...sheets.filter(el => !styled(el)),
+          ...[...document.querySelectorAll("script[data-export]")].filter(el => !window[el.dataset.export])
+        ];
+        if (missing.length) {
+          hint.textContent = "正在重新点亮星光";
+          await Promise.all(missing.map(recover));
+        }
+        clearTimeout(timeout);
+        if (!window.WinterCard || !window.WinterWishes || !window.WinterParcel ||
+            (!window.WinterFallback && !(window.FirModel && window.WinterRenderer)) ||
+            sheets.some(el => !styled(el) && !styled(el.nextElementSibling))) {
+          showRetry();
+          return;
+        }
+        try {
+          retry.hidden = true;
+          retry.removeAttribute("style");
+          stage.style.removeProperty("display");
+          start.after(retry);
+          start.hidden = false;
+          window.WinterCard();
+        } catch (error) {
+          start.disabled = true;
+          showRetry();
+          console.warn("Could not open the card", error.message);
+        }
+      }
+      document.addEventListener("DOMContentLoaded", prepare, {once:true});
+    })();
+  </script>
 </body>
 </html>

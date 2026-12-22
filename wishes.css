@@ -123,25 +123,33 @@
 #wish-body{margin-bottom:1.1em;text-wrap:balance}
 .wish-sky{
   display:flex;align-items:center;justify-content:center;
-  font-size:clamp(13px,1.45svh,25px);gap:.58em;height:1.14em;margin:0 auto 1.17em;
+  font-size:clamp(13px,1.45svh,25px);gap:0;max-width:22.5em;height:1.14em;margin:0 auto 1.4em;
 }
-.wish-sky i{position:relative;display:grid;place-items:center;width:.66em;height:1em}
-.wish-sky i::before,.wish-sky i::after{
+.wish-sky button{
+  display:grid;place-items:center;position:relative;width:8.333%;height:2.7em;
+  border:0;background:none;padding:0;font:inherit;border-radius:50%
+}
+.wish-sky button:focus-visible{outline-offset:-2px}
+.wish-sky button[aria-current]::before{scale:1.34}
+.wish-sky button[aria-current]::after{scale:1.34}
+@media (hover:hover){.wish-sky button:hover::before{background:#ffedba}}
+.wish-sky button::before,.wish-sky button::after{
   content:"";position:absolute;
-  width:100%;height:100%;background:#e4c6857a;
+  width:.75em;height:1.12em;background:#eccf8e9e;transition:scale .24s;
   clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
 }
-.wish-sky i::after{background:#fbd178;transform:rotate(45deg) scale(.62);opacity:0}
+.wish-sky button::after{background:#fbd178;transform:rotate(45deg) scale(.62);opacity:0}
 .wish-sky .lit{filter:drop-shadow(0 0 4px #fdb54ab3);animation:light-wish .88s .18s ease-out both}
 .wish-sky .lit::before{background:#fff4bf}
 .wish-sky .lit::after{opacity:1}
 .wish-sky.complete .lit{animation:light-wish 1.22s .2s ease-out both}
 @keyframes light-wish{
   0%{opacity:.64}
-  38%{transform:scale(1.85);filter:drop-shadow(0 0 6px #ffdd6f)}
+  38%{filter:drop-shadow(0 0 8px #ffdd6f)}
 }
 .wish-year[lang="zh-CN"]{font:500 clamp(13px,1.4svh,23px)/1.45 "Songti SC",STSong,SimSun,serif;letter-spacing:.18em}
 @media(max-height:500px){
-  .wish-sky{height:11px;margin-bottom:9px}
+  .wish-sky{height:13px;margin-bottom:11px}
+  .wish-sky button{height:2.32em}
   #wish-body{line-height:1.75;margin-bottom:.7em}
 }

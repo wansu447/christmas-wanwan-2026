@@ -1,6 +1,7 @@
 // Three depths of snow, light moving through the glass and a flight of stardust.
 (() => {
   "use strict";
+  window.WinterFoyer = true;
   const intro=document.getElementById("intro");
   const canvas=document.getElementById("glints");
   const globe=intro.querySelector(".case");

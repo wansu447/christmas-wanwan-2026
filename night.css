@@ -87,9 +87,12 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 #zoom-reset svg{height:18px;width:18px}
 #zoom-value{min-width:3.05em;border-right:1px solid #f8dda64a;font:400 16px/1 Georgia,serif;letter-spacing:.02em;padding-right:6px}
 .scene.closeup #spin,.scene:not(.closeup) #zoom-out,.scene:not(.closeup) #zoom-reset{display:none}
-.scene .dedication{filter:opacity(calc(1 - var(--detail,0)))}
+
 .scene.closeup .drag-note{visibility:hidden}
-.scene.closeup #zoom-reset,.scene.closeup #zoom-out {opacity:var(--detail,0)}
+.scene .dedication{filter:opacity(1);transition:filter .21s ease}
+.scene.closeup .dedication{filter:opacity(0)}
+.scene.closeup #zoom-reset,.scene.closeup #zoom-out{animation:detail-in .22s ease-out both}
+@keyframes detail-in{from{opacity:0}to{opacity:1}}
 .scene::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(#01090763,transparent 13%,transparent 82%,#01090777);z-index:0;opacity:var(--detail,0)
@@ -144,4 +147,36 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
     -webkit-background-clip:text;background-clip:text;color:transparent;
     padding-inline:.25em;text-shadow:0 0 23px #ffb45836
   }
+}
+
+/* Let the calligraphic capitals extend beyond the type line. */
+.greeting{padding-block:.155em .075em;margin-block:.025em -.04em;white-space:nowrap}
+@media (orientation:portrait) and (max-width:540px){
+  .greeting{font-size:min(11.65vw,7.15svh,calc((100vw - max(108px,2 * var(--tool) + 2 * var(--gutter) + 6px))/6.46))}
+}
+@media (orientation:portrait) and (max-width:370px){
+  .dedication{top:calc(var(--top) + 10px)}
+  #replay{left:max(9px,env(safe-area-inset-left))}
+  #music-toggle{right:max(9px,env(safe-area-inset-right))}
+}
+@media (forced-colors:active){
+  .greeting{color:CanvasText;background:none}
+  #wish-title{-webkit-text-fill-color:CanvasText}
+}
+
+/* Keep the small clue available after the gift takes the centre position. */
+.scene.with-parcel:not(.closeup) :is(#spin,#zoom-in)::after{
+  position:absolute;top:calc(100% + 3px);white-space:nowrap;
+  color:#fae3b7;font:500 clamp(11px,1.23svh,19px)/1.24 "Songti SC","STSong","SimSun",serif;
+  letter-spacing:.085em;text-shadow:0 1px 4px #010617,0 0 10px #010617;
+}
+.scene.with-parcel #zoom-in::after{content:"找祝福"}
+.scene.with-parcel #spin[aria-pressed=true]::after{content:"暂停"}
+.scene.with-parcel #spin[aria-pressed=false]::after{content:"旋转"}
+.scene.closeup #zoom-in::after{content:none}
+@media(max-height:850px){
+  .scene{--tool-bottom:max(23px,calc(env(safe-area-inset-bottom) + 19px),calc(var(--bottom) + 1.4svh + 6px))}
+}
+@media(max-height:680px){
+  .scene{--tool-bottom:max(23px,calc(env(safe-area-inset-bottom) + 18px))}
 }

@@ -18,7 +18,7 @@
 .scene.closeup #unwrap{display:none}
 @keyframes offer{from{opacity:0;transform:translate(-50%,8px)}}
 @media(orientation:landscape) and (max-height:540px){
-  #unwrap{left:74.5%;bottom:13%;font-size:clamp(12px,2.16vw,15px)}
+  #unwrap{left:74.5%;bottom:max(13%,calc(var(--tool-bottom) + var(--tool) + 10px));font-size:clamp(12px,2.16vw,15px)}
 }
 @media(max-width:360px){#unwrap{font-size:13px;gap:.45em;padding-right:1em}}
 #parcel{

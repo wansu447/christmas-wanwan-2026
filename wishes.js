@@ -24,25 +24,50 @@ window.WinterWishes = function (scene) {
   let hinted = false, returnFocus;
   // Only remember the opened ornaments while this card is on screen.
   const sky=document.getElementById("wish-sky");
-  const rays=notes.map(()=>{
-    const marker=document.createElement("i");
+  const greeting=dialog.querySelector(".wish-year");
+  let lit=0,current=-1;
+  // The stars also let a viewer reach the back of the tree on devices
+  // that can show the still poster but cannot play the rotation video.
+  const rays=notes.map((_,i)=>{
+    const marker=document.createElement("button");
+    marker.type="button";
+    marker.tabIndex=-1;
+    marker.setAttribute("aria-label","第 "+(i+1)+" 封祝福，未读");
+    marker.addEventListener("click",()=>read(i));
     sky.append(marker);
     return marker;
   });
-  let lit=0;
-  function illuminate(pin){
-    const star=rays[pins.indexOf(pin)];
-    if(!star||star.classList.contains("lit"))return;
-    star.classList.add("lit");
-    ++lit;
-    sky.setAttribute("aria-label","已点亮 "+lit+" 颗星，共 "+notes.length+" 颗");
+  function read(index){
+    if(current>=0){
+      rays[current].removeAttribute("aria-current");
+      rays[current].tabIndex=-1;
+    }
+    current=index;
+    const star=rays[current],pin=pins[current];
+    star.setAttribute("aria-current","true");
+    star.tabIndex=0;
+    pin.el.classList.add("read");
+    body.textContent=pin.text;
+    if(!star.classList.contains("lit")){
+      star.classList.add("lit");
+      star.setAttribute("aria-label","第 "+(index+1)+" 封祝福，已读");
+      ++lit;
+      sky.setAttribute("aria-label","已点亮 "+lit+" 颗星，共 "+notes.length+" 颗");
+    }
     if(lit===notes.length){
       sky.classList.add("complete");
-      const greeting=dialog.querySelector(".wish-year");
       greeting.lang="zh-CN";
       greeting.textContent="十二颗星，都送给你";
     }
   }
+  sky.addEventListener("keydown",e=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+    e.preventDefault();
+    const n=notes.length;
+    const next=e.key==="Home"?0:e.key==="End"?n-1:(current+(e.key==="ArrowRight"?1:n-1))%n;
+    read(next);
+    rays[next].focus({preventScroll:true});
+  });
   const pins = notes.map((text,i) => {
     const el = template.content.firstElementChild.cloneNode(true);
     el.setAttribute("aria-label","读挂球里的祝福，"+text.split("\n")[0]);
@@ -55,11 +80,9 @@ window.WinterWishes = function (scene) {
   function open(pin){
     if(!pin || pin.el.hidden || layer.hidden || dialog.hasAttribute("open"))return;
     layer.querySelector("[data-tip]")?.removeAttribute("data-tip");
-    body.textContent = pin.text;
+    read(pins.indexOf(pin));
     dialog.style.setProperty("--from-x",pin.x-innerWidth/2+"px");
     dialog.style.setProperty("--from-y",pin.y-innerHeight/2+"px");
-    pin.el.classList.add("read");
-    illuminate(pin);
     if(fallback){
       returnFocus = document.activeElement;
       scene.setAttribute("inert","");
@@ -84,12 +107,20 @@ window.WinterWishes = function (scene) {
   // Mirror the renderer's world-space sway, orbit and perspective in CSS
   // pixels. Only front-facing ornaments away from the controls get a seal.
   const sin=Math.sin, cos=Math.cos, tilt=.112;
+  // Read the controls once per layout change, including notch insets.
+  let topClear=56,toolsX=Infinity,toolsY=Infinity;
+  function measure(){
+    const top=document.getElementById("music-toggle").getBoundingClientRect();
+    const zoom=document.getElementById("zoom-out").getBoundingClientRect();
+    topClear=top.bottom+5;
+    toolsX=zoom.left-14;
+    toolsY=zoom.top-12;
+  }
   function project(spots,view,lens,t,angle){
     if(lens.zoom<1.08 || !scene.classList.contains("view-ready"))return;
     const {cx,cy,unit,w,h}=view;
     const c=cos(angle),s=sin(angle);
     const ox=cx+unit*lens.x,oy=cy+unit*lens.y;
-    const margin=w>=1100&&h>=1100?Math.max(56,.058*h):56;
     let nearest=null, best=Infinity;
     for(let i=0;i<spots.length;i++){
       const pin=pins[i],el=pin.el;
@@ -104,7 +135,7 @@ window.WinterWishes = function (scene) {
       const x=ox+(px*c+p[2]*s)*scale;
       const y=oy+(z*sin(tilt)-py*cos(tilt))*scale;
       const rx=Math.max(15,size*scale+5),rY=Math.max(15,ry*scale+5);
-      if(x<rx+4 || x>w-rx-9 || y<margin+rY || y>h-12-rY || (x>w-margin-22 && y>h-2*margin-26-rY)){
+      if(x<rx+4 || x>w-rx-9 || y<topClear+rY || y>h-12-rY || (x+rx>toolsX && y+rY>toolsY)){
         if(!el.hidden)el.hidden=true;
         continue;
       }
@@ -153,5 +184,5 @@ window.WinterWishes = function (scene) {
     }
     return best;
   }
-  return {dialog,project,hide,pick,open};
+  return {dialog,project,hide,pick,open,measure};
 };

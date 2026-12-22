@@ -1,4 +1,4 @@
-(() => {
+window.WinterCard = function () {
   "use strict";
   const replay = document.getElementById("replay");
 
@@ -189,7 +189,7 @@
   let begin=0,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
   const hit={x:0,y:0,time:-100,age:100};
-  let liveCanvas=canvas;
+  let liveCanvas=canvas,redrawBehindDialog=false;
   const makeFallback=()=>{
     const replacement=canvas.cloneNode(false);
     liveCanvas.replaceWith(replacement);
@@ -244,11 +244,13 @@
     const spinning=!close&&auto;
     lens.spinning=spinning;
     if(lens.zoom<1.08)wishes.hide();
+    const entering=close&&!scene.classList.contains("closeup");
     scene.classList.toggle("closeup",close);
+    if(entering)wishes.measure();
     const level=String(Number(lens.zoom.toFixed(3)));
     if(scene.dataset.zoom!==level){
       scene.dataset.zoom=level;
-      zoomValue.textContent=lens.zoom.toFixed(1)+"×";
+      zoomValue.textContent=(lens.zoom>1&&lens.zoom<1.05?Math.max(1.01,lens.zoom).toFixed(2):lens.zoom.toFixed(1))+"×";
       scene.style.setProperty("--detail",String(clamp((lens.zoom-1)*5.5,0,1)));
     }
     const disabled=String(goal.zoom>=limit);
@@ -266,6 +268,7 @@
   }
   function invalidate(){
     dirty=true;still=false;
+    if(opened&&modalOpen())redrawBehindDialog=true;
   }
   function resetCamera(){
     stopPendingWish();
@@ -464,7 +467,15 @@
     const t=reduced?8:elapsed;
     if(t>=4.7&&!scene.classList.contains("view-ready"))scene.classList.add("view-ready");
     if(t>=7.8)parcel.reveal();
-    if(modalOpen()||(reduced&&still&&!drag&&!lens.spinning))return;
+    if(modalOpen()){
+      // Keep a paused backdrop in proportion if the phone turns mid-letter.
+      if(redrawBehindDialog){
+        redrawBehindDialog=false;
+        renderer.render(t,theta+manual,hit,now,manual,lens);
+      }
+      return;
+    }
+    if(reduced&&still&&!drag&&!lens.spinning)return;
     if(!reduced&&now-last<1000/72-1)return;
     const delta=Math.min(.09,Math.max(0,(now-last)/1000));
     last=now;
@@ -479,7 +490,9 @@
     if(goal.zoom>1&&Math.abs(oldShift-reframe(goal.zoom))>.002){
       aim(goal.zoom,goal.x-oldShift+reframe(goal.zoom),goal.y,true);
     }
-    if(renderer&&!modalOpen())renderer.resize();
+    if(scene.classList.contains("closeup"))wishes.measure();
+    if(renderer)renderer.resize();
+    redrawBehindDialog=opened&&modalOpen();
     still=false;
   }
   addEventListener("resize",resize);
@@ -547,4 +560,4 @@
   ready();
   resetCamera();
 
-})();
+};
