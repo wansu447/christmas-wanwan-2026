@@ -19,3 +19,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Music credits
+
+雪落时，给万万 / First Snow for Wanwan (wanwan-nocturne.mp3)
+Original instrumental waltz composed and arranged for this Christmas card.
+
+The recorded instrument samples are released under CC0 1.0 by Versilian Studios.
+Piano and glockenspiel from the Versilian Community Sample Library
+https://versilian-studios.com/vcsl/
+Cello and violin sections from VSCO 2 Community Edition
+https://versilian-studios.com/vsco-community/
+https://creativecommons.org/publicdomain/zero/1.0/

@@ -11,167 +11,175 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let opened = false;
 
-  // The traditional "Jingle Bells" chorus, arranged for synthesized music box.
-  // Durations are measured in eighth notes; null slots sustain the preceding note.
-  const melodyNotes = [
-    [76,2],[76,2],[76,4], [76,2],[76,2],[76,4],
-    [76,2],[79,2],[72,2],[74,2], [76,8],
-    [77,2],[77,2],[77,2],[77,2], [77,2],[76,2],[76,2],[76,2],
-    [76,2],[74,2],[74,2],[76,2], [74,4],[79,4],
-    [76,2],[76,2],[76,4], [76,2],[76,2],[76,4],
-    [76,2],[79,2],[72,2],[74,2], [76,8],
-    [77,2],[77,2],[77,2],[77,2], [77,2],[76,2],[76,2],[76,2],
-    [79,2],[79,2],[77,2],[74,2], [72,8]
-  ];
-  const melody = melodyNotes.flatMap(([pitch, ticks]) =>
-    [{ pitch, ticks }, ...Array(ticks - 1).fill(null)]
-  );
-  const chordShapes = {
-    C: [48,52,55], F: [41,45,48], G: [43,47,50]
-  };
-  const chords = ["C","C","C","C","F","C","G","G",
-                  "C","C","C","C","F","C","G","C"];
-  const beatSeconds = 60 / 112 / 2;
-  let audioContext = null, masterGain = null, musicTimer = null, musicStartTimer = null;
-  let musicEnabled = true, musicStarted = false, musicRun = 0, beat = 0;
-  const activeNotes = new Set();
+  // 雪落时，给万万 · A 48-bar waltz. The opening bells are in the recording,
+  // so a slow download cannot separate them from the first piano phrase.
+  const score = document.getElementById("score");
+  const listeningLevel = () => modalOpen() ? .43 : .84;
+  let musicEnabled = true, musicRun = 0, fadeFrame = 0, level = 0;
+  let context = null, scoreGain = null, bells = null, fixedVolume = false;
 
-  function updateMusicButton(message) {
-    musicToggle.title = message || (musicEnabled ? "关闭音乐" : "打开音乐");
+  function updateMusicButton(retry = false) {
+    const action = retry ? "重试播放" : musicEnabled ? "关闭" : "开启";
+    musicToggle.title = action + "音乐 · 雪落时，给万万";
     musicToggle.setAttribute("aria-pressed", String(musicEnabled));
-    musicToggle.setAttribute("aria-label", musicEnabled ? "关闭背景音乐" : "开启背景音乐");
+    musicToggle.setAttribute("aria-label", action + "背景音乐《雪落时，给万万》");
   }
 
-  function note(midi, time, length, volume, tone) {
-    const oscillator = audioContext.createOscillator();
-    const envelope = audioContext.createGain();
-    oscillator.type = tone;
-    oscillator.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
-    envelope.gain.setValueAtTime(.0001, time);
-    envelope.gain.exponentialRampToValueAtTime(volume, time + .025);
-    envelope.gain.exponentialRampToValueAtTime(.0001, time + length);
-    oscillator.connect(envelope);
-    envelope.connect(masterGain);
-    activeNotes.add(oscillator);
-    oscillator.start(time);
-    oscillator.stop(time + length + .03);
-    oscillator.onended = () => {
-      activeNotes.delete(oscillator);
-      oscillator.disconnect();
-      envelope.disconnect();
-    };
-  }
-
-  function playBeat(run) {
-    if (run !== musicRun || !opened || !musicEnabled || document.hidden || !audioContext) return;
-    if (audioContext.state !== "running") {
-      musicEnabled = false;
-      updateMusicButton("♪ 点按开启音乐");
-      return;
-    }
-    const time = audioContext.currentTime + .02;
-    const currentNote = melody[beat % melody.length];
-    if (currentNote !== null) {
-      const length = Math.max(.32, currentNote.ticks * beatSeconds * .85);
-      note(currentNote.pitch, time, length, .18, "sine");
-      note(currentNote.pitch + 12, time, Math.min(length, .38), .035, "sine");
-    }
-    if (beat % 8 === 0) {
-      for (const pitch of chordShapes[chords[Math.floor(beat / 8) % chords.length]]) {
-        note(pitch, time, 1.85, .045, "triangle");
-      }
-    }
-    beat++;
-    musicTimer = window.setTimeout(() => playBeat(run), beatSeconds * 1000);
-  }
-
-  function pauseMusic() {
-    musicRun++;
-    if (musicTimer !== null) window.clearTimeout(musicTimer);
-    if (musicStartTimer !== null) window.clearTimeout(musicStartTimer);
-    musicTimer = musicStartTimer = null;
-    if (masterGain && audioContext) {
-      masterGain.gain.cancelScheduledValues(0);
-      masterGain.gain.value = 0;
-    }
-    for (const oscillator of activeNotes) oscillator.stop();
-    activeNotes.clear();
-    if (audioContext && audioContext.state === "running") {
-      audioContext.suspend().catch(() => {});
-    }
-  }
-
-  function startMusic(unlock = false) {
-    if (!opened || !musicEnabled || document.hidden || musicTimer !== null || musicStartTimer !== null) return;
+  function soundContext(onReady) {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) {
-      musicEnabled = false;
-      musicToggle.disabled = true;
-      updateMusicButton("♪ 浏览器不支持音乐");
-      return;
-    }
+    if (!Audio) return null;
     try {
-      if (!audioContext) {
-        audioContext = new Audio();
-        masterGain = audioContext.createGain();
-        masterGain.gain.value = 0;
-        masterGain.connect(audioContext.destination);
-      }
-      musicStarted = true;
-      const run = ++musicRun;
-      audioContext.resume().then(() => {
-        if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
-        if (audioContext.state !== "running") throw new Error("Audio is blocked");
-        updateMusicButton();
-        // A short bell on the glass, followed by the music box.
-        if (unlock && !reduceMotion.matches) {
-          const at = audioContext.currentTime + .015;
-          masterGain.gain.setValueAtTime(.27, at);
-          for (const [pitch, delay, strength] of [[83,0,.13],[90,.139,.074],[95,.307,.054]]) {
-            note(pitch, at + delay, 1.24, strength, "sine");
-            note(pitch+12, at + delay, .54, strength*.22, "sine");
-          }
-        }
-        const startWhenReady = () => {
-          musicStartTimer = null;
-          if (run !== musicRun || !opened || !musicEnabled || document.hidden) return;
-          if (getComputedStyle(intro).visibility !== "hidden") {
-            musicStartTimer = window.setTimeout(startWhenReady, 50);
-            return;
-          }
-          masterGain.gain.setValueAtTime(.35, audioContext.currentTime);
-          playBeat(run);
-        };
-        startWhenReady();
-      }).catch(() => {
-        if (run !== musicRun) return;
-        musicEnabled = false;
-        updateMusicButton("♪ 点按开启音乐");
-      });
-    } catch (error) {
-      musicEnabled = false;
-      updateMusicButton("♪ 点按开启音乐");
+      if (!context) context = new Audio();
+      const unlocked = context.state === "running" ? Promise.resolve() : context.resume();
+      unlocked.then(() => onReady?.(context)).catch(() => {});
+      return context;
+    } catch { return null; }
+  }
+
+  function setLevel(value) {
+    level = value;
+    if (scoreGain) scoreGain.gain.value = level;
+    else if (!fixedVolume) {
+      try {
+        score.volume = level;
+        fixedVolume = Math.abs(score.volume - level) > .01;
+      } catch { fixedVolume = true; }
     }
   }
 
+  function fadeTo(target, duration, done) {
+    cancelAnimationFrame(fadeFrame);
+    const start = performance.now(), from = level;
+    function step(now) {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      setLevel(from + (target - from) * t * t * (3 - 2 * t));
+      if (t < 1) fadeFrame = requestAnimationFrame(step);
+      else if (done) done();
+    }
+    fadeFrame = requestAnimationFrame(step);
+  }
+
+  function quietBells() {
+    if (!bells) return;
+    bells.gain.setTargetAtTime(0, context.currentTime, .015);
+    bells = null;
+  }
+
+  function pauseMusic(reset = false) {
+    ++musicRun;
+    cancelAnimationFrame(fadeFrame);
+    quietBells();
+    score.pause();
+    setLevel(0);
+    if (reset && score.currentTime) score.currentTime = 0;
+  }
+
+  function playbackFailed() {
+    musicEnabled = false;
+    pauseMusic();
+    updateMusicButton(true);
+  }
+
+  function startMusic() {
+    if (!opened || !musicEnabled || document.hidden) return;
+    const run = ++musicRun;
+    cancelAnimationFrame(fadeFrame);
+    const target = listeningLevel(), fresh = score.currentTime < .05;
+    if (score.error) score.load();
+    setLevel(fresh ? target : level);
+    // Some phones keep HTML media at system volume. Attach a gain node only
+    // once the audio context has actually unlocked on a user gesture.
+    if (!scoreGain && fixedVolume) {
+      soundContext(audio => {
+        if (run !== musicRun || scoreGain || audio.state !== "running") return;
+        const gain = audio.createGain();
+        gain.gain.value = level;
+        gain.connect(audio.destination);
+        audio.createMediaElementSource(score).connect(gain);
+        scoreGain = gain;
+      });
+    } else if (scoreGain) soundContext();
+    // Keep play() in the tap handler for mobile browsers.
+    try {
+      score.play()?.catch(() => {
+        if (run === musicRun) playbackFailed();
+      });
+    } catch { playbackFailed(); return; }
+    if (!fresh) fadeTo(target, 380);
+    updateMusicButton();
+  }
+
+  score.addEventListener("play", () => {
+    if (!opened || !musicEnabled || document.hidden) score.pause();
+  });
+  score.addEventListener("error", () => {
+    if (opened && musicEnabled && score.error) playbackFailed();
+  });
   musicToggle.addEventListener("click", () => {
     musicEnabled = !musicEnabled;
-    updateMusicButton();
-    if (musicEnabled) startMusic(); else pauseMusic();
+    if (musicEnabled) startMusic();
+    else {
+      ++musicRun;
+      quietBells();
+      updateMusicButton();
+      fadeTo(0, 170, () => score.pause());
+    }
   });
+
+  // Bar starts in the recording, with a high voicing for each harmony.
+  // Choose the notes individually in case the box opens across a bar line.
+  const voicings = {
+    D: [74,81,86], A: [76,81,88], B: [71,78,83], G: [74,79,86],
+    E: [71,76,83], F: [73,78,85]
+  };
+  const changes = [
+    [0,"D"],[2.17,"A"],[4.35,"D"],[6.54,"A"],[8.70,"B"],[10.88,"G"],
+    [13.18,"D"],[15.35,"E"],[17.52,"A"],[19.73,"D"],[24.24,"A"],
+    [26.37,"B"],[28.56,"G"],[30.79,"F"],[32.92,"B"],[35.08,"E"],
+    [37.32,"A"],[39.71,"B"],[41.94,"G"],[44.14,"D"],[46.33,"A"],
+    [48.52,"B"],[50.69,"E"],[52.88,"G"],[55.13,"A"],[57.45,"G"],
+    [59.54,"A"],[61.64,"F"],[63.77,"B"],[65.97,"E"],[68.09,"G"],
+    [70.28,"D"],[72.48,"A"],[74.95,"D"],[77.19,"A"],[79.40,"B"],
+    [81.59,"G"],[83.84,"D"],[86.02,"E"],[88.25,"A"],[90.55,"D"],
+    [93.01,"G"],[97.67,"D"],[99.98,"A"],[102.55,"D"]
+  ];
+
+  function giftChime(again) {
+    if (!musicEnabled || document.hidden || score.paused) return;
+    const audio = soundContext();
+    if (!audio) return;
+    quietBells();
+    const bus = bells = audio.createGain();
+    bus.connect(audio.destination);
+    const pattern = again || reduceMotion.matches ? [[1,0,.023]] :
+      [[0,0,.028],[1,.49,.032],[2,.91,.025]];
+    const start = audio.currentTime + .012;
+    for (const [index, delay, strength] of pattern) {
+      const when = start + delay;
+      const time = (score.currentTime + delay) % (score.duration || Infinity);
+      let chord = "D";
+      for (const [at, name] of changes) {
+        if (at > time) break;
+        chord = name;
+      }
+      const hz = 440 * 2 ** ((voicings[chord][index] - 69) / 12);
+      for (const [ratio, amplitude, duration] of [[1,1,1.32],[2.008,.17,.42]]) {
+        const tone = audio.createOscillator(), gain = audio.createGain();
+        tone.frequency.value = hz * ratio;
+        gain.gain.setValueAtTime(.00001, when);
+        gain.gain.exponentialRampToValueAtTime(strength * amplitude, when + .013);
+        gain.gain.exponentialRampToValueAtTime(.00001, when + duration);
+        tone.connect(gain).connect(bus);
+        tone.start(when);
+        tone.stop(when + duration + .01);
+      }
+    }
+  }
 
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
   const wishes=window.WinterWishes(scene);
-  const parcel=window.WinterParcel(scene,again=>{
-    if(!musicEnabled||!masterGain||audioContext?.state!=="running")return;
-    const t=audioContext.currentTime;
-    if(again||reduceMotion.matches){note(83,t,.69,.029);return}
-    // Two tones for the bow, then a high overtone as the envelope rises.
-    for(const [pitch,delay,gain] of [[76,0,.024],[83,.49,.028],[88,.62,.036],[95,.91,.016]]){
-      note(pitch,t+delay,1.13,gain);
-    }
-  });
+  const parcel=window.WinterParcel(scene,giftChime);
   const modalOpen=()=>wishes.dialog.hasAttribute("open")||parcel.dialog.hasAttribute("open");
   let begin=0,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
@@ -483,7 +491,7 @@
     openGlobe.tabIndex=-1;
     replay.focus({preventScroll:true});
     intro.setAttribute("aria-hidden","true");
-    if(musicEnabled)startMusic(true);
+    if(musicEnabled)startMusic();
     begin=performance.now();
     cancelAnimationFrame(loop);
     loop=requestAnimationFrame(frame);
@@ -493,7 +501,7 @@
     resetCamera();
     if(renderer.pause)renderer.pause();
     cancelAnimationFrame(loop);
-    pauseMusic();
+    pauseMusic(true);
     stage.classList.remove("open");
     intro.removeAttribute("aria-hidden");
     openGlobe.tabIndex=0;
@@ -511,12 +519,16 @@
       const hiddenTime=performance.now()-pausedAt;
       if(renderer.play&&!modalOpen())renderer.play();
       begin+=hiddenTime;
-      if(musicEnabled&&musicStarted)startMusic();
+      if(musicEnabled)startMusic();
       cancelAnimationFrame(loop);
       loop=requestAnimationFrame(frame);
     }
   });
   const modalObserver=new MutationObserver(()=>{
+    if(opened&&musicEnabled&&!document.hidden&&!score.paused){
+      fadeTo(listeningLevel(),modalOpen()?540:920);
+    }
+    if(!modalOpen())quietBells();
     if(modalOpen()){
       cancelGesture();
       if(renderer.pause)renderer.pause();
