@@ -58,6 +58,7 @@
   // All coordinates stay in CSS pixels; only the backing store uses DPR.
   let w,h,d,x,hook,stem,tx,ty,unit,block,signature,frameWidth,frameHeight,top,left;
   let begin=null,loop=0,last=-100,layout,initial=0,kick=1,tilt=0;
+  let hiddenAt=null,slept=0,paused=[];
   let dx=0,dy=0,px=0,py=0,hover=0,near=0,mode="";
   const field=sample(low?400:820,i=>({
     u:rand(),v:rand(),z:rand()**2.3,a:TAU*rand(),r:rand(),warm:i%5===0
@@ -309,7 +310,7 @@
     }
     if(!reduce.matches)wake();
     if(e<0&&!reduce.matches&&now-last<(low?33:23))return;
-    const t=reduce.matches?2.06:now*.001;
+    const t=reduce.matches?2.06:(now-slept)*.001;
     const k=1-exp(-min(80,now-last)*.0072);
     last=now;
     px+=(dx-px)*k;py+=(dy-py)*k;near+=(hover-near)*k;
@@ -359,7 +360,31 @@
   view.querySelector("img").addEventListener("load",wake);
   addEventListener("resize",resize);
   window.visualViewport?.addEventListener("resize",resize);
-  document.addEventListener("visibilitychange",wake);
+  // The fir and music stop while the viewer is away. Hold both the
+  // painted spark and the CSS fades, including the delayed cover hide.
+  document.addEventListener("visibilitychange",()=>{
+    const now=performance.now();
+    if(document.hidden){
+      if(hiddenAt!==null)return;
+      hiddenAt=now;
+      cancelAnimationFrame(loop);loop=0;
+      if(begin!==null&&now-begin<2350){
+        paused=(intro.parentElement.getAnimations?.({subtree:true})||[])
+          .filter(a=>a.playState==="running");
+        for(const a of paused)a.pause();
+      }
+      return;
+    }
+    if(hiddenAt!==null){
+      const gap=now-hiddenAt;
+      slept+=gap;
+      if(begin!==null)begin+=gap;
+      hiddenAt=null;
+      for(const a of paused)if(a.playState==="paused")a.play();
+      paused=[];
+    }
+    wake();
+  });
   reduce.addEventListener?.("change",wake);
   resize();
 })();
