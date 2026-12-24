@@ -183,9 +183,8 @@ window.WinterCard = function () {
 
   const canvas=document.getElementById("tree");
   const zone=document.getElementById("tree-frame");
-  const wishes=window.WinterWishes(scene);
   const parcel=window.WinterParcel(scene,giftChime);
-  const modalOpen=()=>wishes.dialog.hasAttribute("open")||parcel.dialog.hasAttribute("open");
+  const modalOpen=()=>parcel.dialog.hasAttribute("open");
   let begin=0,pausedAt=0,loop=0,last=0;
   let manual=0,velocity=0,drag=null,renderer=null,still=false;
   const hit={x:0,y:0,time:-100,age:100};
@@ -194,14 +193,13 @@ window.WinterCard = function () {
     const replacement=canvas.cloneNode(false);
     liveCanvas.replaceWith(replacement);
     liveCanvas=replacement;
-    wishes.hide();
-    renderer=window.WinterFallback(replacement,zone,wishes.project);
+    renderer=window.WinterFallback(replacement,zone);
     if(opened&&!document.hidden&&!modalOpen())renderer.play();
     still=false;
   };
   function ready(){
     try{
-      renderer=window.WinterRenderer(canvas,zone,wishes.project,invalidate);
+      renderer=window.WinterRenderer(canvas,zone,invalidate);
       canvas.addEventListener("webglcontextlost",ev=>{
         ev.preventDefault();
         if(liveCanvas===canvas)makeFallback();
@@ -221,14 +219,9 @@ window.WinterCard = function () {
   const zoomOut=document.getElementById("zoom-out");
   const zoomReset=document.getElementById("zoom-reset");
   const zoomValue=document.getElementById("zoom-value");
-  const instruction=scene.querySelector(".drag-note span");
-  const touchDevice=matchMedia("(pointer:coarse)");
-  instruction.textContent=touchDevice.matches?"双指放大，轻触挂球读祝福":"滚轮放大，轻点挂球读祝福";
   const points=new Map(), limit=3.2;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
   let bounds,pinch=null,lastTap=null,auto=true;
-  let wishTimer;
-  function stopPendingWish(){clearTimeout(wishTimer)}
   let theta=0,rate=0,prevTime=0,hold=0,dirty=true;
   function measure(){
     const rect=zone.getBoundingClientRect();
@@ -243,10 +236,7 @@ window.WinterCard = function () {
     const close=lens.zoom>1||goal.zoom>1;
     const spinning=!close&&auto;
     lens.spinning=spinning;
-    if(lens.zoom<1.08)wishes.hide();
-    const entering=close&&!scene.classList.contains("closeup");
     scene.classList.toggle("closeup",close);
-    if(entering)wishes.measure();
     const level=String(Number(lens.zoom.toFixed(3)));
     if(scene.dataset.zoom!==level){
       scene.dataset.zoom=level;
@@ -271,7 +261,6 @@ window.WinterCard = function () {
     if(opened&&modalOpen())redrawBehindDialog=true;
   }
   function resetCamera(){
-    stopPendingWish();
     points.clear();pinch=null;drag=null;lastTap=null;
     auto=!reduceMotion.matches;
     theta=reduceMotion.matches?.25:0;prevTime=0;rate=0;hold=0;manual=velocity=0;
@@ -281,7 +270,6 @@ window.WinterCard = function () {
     measure();controls();invalidate();
   }
   function aim(z,x,y,instant=false){
-    stopPendingWish();
     if(z<1.004)z=1;
     // Hand off at the current angle. A close-up never inherits a flick or
     // the residual angular speed of the automatic overview.
@@ -306,7 +294,6 @@ window.WinterCard = function () {
   }
   function resetZoom(){aim(1,0,0)}
   function toggleSpin(){
-    stopPendingWish();
     auto=!auto;
     hold=0;velocity=0;controls();invalidate();
   }
@@ -354,7 +341,6 @@ window.WinterCard = function () {
   }
   scene.addEventListener("pointerdown",e=>{
     if(!opened||modalOpen()||e.target!==liveCanvas||e.button!==0||points.size>=2)return;
-    stopPendingWish();
     if(!points.size){measure(); Object.assign(goal,{zoom:lens.zoom,x:lens.x,y:lens.y})}
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey});
     liveCanvas.setPointerCapture(e.pointerId);
@@ -362,12 +348,7 @@ window.WinterCard = function () {
   });
   scene.addEventListener("pointermove",e=>{
     const p=points.get(e.pointerId);
-    if(!p){
-      if(e.pointerType==="mouse"&&lens.zoom>1){
-        scene.classList.toggle("over-wish",e.target===liveCanvas&&!!wishes.pick(e.clientX,e.clientY));
-      }
-      return;
-    }
+    if(!p)return;
     p.x=e.clientX;p.y=e.clientY;
     if(pinch){
       const m=pair();
@@ -400,19 +381,13 @@ window.WinterCard = function () {
     if(!points.delete(e.pointerId))return;
     if(points.size){startGesture(e.timeStamp,true);return}
     if(drag&&e.type==="pointerup"&&!drag.multi&&drag.moved<7){
-      const r=liveCanvas.getBoundingClientRect();
       if(lastTap&&e.timeStamp-lastTap.at<335&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<34){
         if(goal.zoom>1)resetZoom();else zoomBy(2.22,e.clientX,e.clientY);
         lastTap=null;hit.time=-100;
       }else{
         lastTap={at:e.timeStamp,x:e.clientX,y:e.clientY};
-        const pin=wishes.pick(e.clientX,e.clientY);
-        if(pin){
-          // Wait out the double tap, so a zoom reset never opens a letter.
-          wishTimer=setTimeout(()=>{
-            if(opened&&!modalOpen()&&!document.hidden&&!points.size)wishes.open(pin);
-          },335);
-        }else if(!reduceMotion.matches){
+        if(!reduceMotion.matches){
+          const r=liveCanvas.getBoundingClientRect();
           hit.x=(e.clientX-r.left)/r.width*2-1;
           hit.y=1-(e.clientY-r.top)/r.height*2;
           hit.time=(performance.now()-begin)/1000;
@@ -425,7 +400,6 @@ window.WinterCard = function () {
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])scene.addEventListener(event,release);
   function cancelGesture(){
-    stopPendingWish();
     points.clear();drag=null;pinch=null;lastTap=null;velocity=0;
   }
   const reducedChange=()=>{
@@ -468,7 +442,7 @@ window.WinterCard = function () {
     if(t>=4.7&&!scene.classList.contains("view-ready"))scene.classList.add("view-ready");
     if(t>=7.8)parcel.reveal();
     if(modalOpen()){
-      // Keep a paused backdrop in proportion if the phone turns mid-letter.
+      // Keep a paused backdrop in proportion while the gift is open.
       if(redrawBehindDialog){
         redrawBehindDialog=false;
         renderer.render(t,theta+manual,hit,now,manual,lens);
@@ -490,7 +464,6 @@ window.WinterCard = function () {
     if(goal.zoom>1&&Math.abs(oldShift-reframe(goal.zoom))>.002){
       aim(goal.zoom,goal.x-oldShift+reframe(goal.zoom),goal.y,true);
     }
-    if(scene.classList.contains("closeup"))wishes.measure();
     if(renderer)renderer.resize();
     redrawBehindDialog=opened&&modalOpen();
     still=false;
@@ -556,7 +529,6 @@ window.WinterCard = function () {
     }
   });
   modalObserver.observe(parcel.dialog,{attributes:true,attributeFilter:["open"]});
-  modalObserver.observe(wishes.dialog,{attributes:true,attributeFilter:["open"]});
   ready();
   resetCamera();
 

@@ -1,5 +1,3 @@
-/* Place the gift in the space vacated by the gesture hint. */
-.scene.with-parcel .drag-note{visibility:hidden;opacity:0}
 #unwrap[hidden],#parcel [hidden],#parcel:not([open]){display:none}
 #unwrap{
   position:absolute;z-index:2;left:50%;bottom:var(--tool-bottom);

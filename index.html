@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050d22">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gqTEQLU+NeCRpXntljhIFmWqhhXhDldxkCDFmpuVFQQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-X/emk84Ec0JLkDqx//LYpQ2DfhKL1hjekjXnZatzht8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>万万的圣诞星愿 · 2026</title>
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="starlight.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="night.css?v=solace1">
-  <link rel="stylesheet" href="wishes.css?v=solace1">
-  <link rel="stylesheet" href="parcel.css?v=solace1">
+  <link rel="stylesheet" href="night.css?v=still1">
+  <link rel="stylesheet" href="parcel.css?v=still1">
   <link rel="preload" href="carillon.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="foyer.css?v=carol1">
 </head>
@@ -83,9 +82,8 @@
       <button id="retry-load" type="button" class="invitation" hidden>加载中断，轻点重试</button>
     </section>
     <main class="scene" id="scene" aria-hidden="true" data-zoom="1">
-      <canvas id="tree" role="img" aria-label="圣诞树在全景下自动旋转。双指或滚轮缩放，左右拖动旋转，上下拖动看细节。轻点带信封的挂球阅读祝福，双击恢复全景。"></canvas>
+      <canvas id="tree" role="img" aria-label="圣诞树在全景下自动旋转。双指或滚轮缩放，左右拖动旋转，上下拖动看细节。双击可在放大和全景之间切换。"></canvas>
       <div id="tree-frame" aria-hidden="true"></div>
-      <div id="wish-pins" role="group" aria-label="挂球里的祝福" hidden></div>
       <button class="switch" id="music-toggle" type="button" aria-label="关闭背景音乐《雪落时，给万万》" title="关闭音乐 · 雪落时，给万万" aria-pressed="true">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 17.5V5l11-2v12.5M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/>
@@ -105,7 +103,7 @@
             <path class="play-mark" fill="currentColor" d="m10.6 6.9 4.7 3.3-4.7 3.2z"/>
           </svg>
         </button>
-        <button id="zoom-in" type="button" aria-label="放大圣诞树，寻找挂球里的祝福" title="放大寻找祝福 (+)">
+        <button id="zoom-in" type="button" aria-label="放大圣诞树" title="放大 (+)">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5M7.4 10.5h6.2M10.5 7.4v6.2"/></svg>
         </button>
         <button id="zoom-out" type="button" aria-label="缩小圣诞树" title="缩小 (−)">
@@ -121,7 +119,6 @@
         <h1 class="greeting" lang="en">Merry Christmas</h1>
         <p>万万，圣诞快乐</p>
       </header>
-      <div class="drag-note" aria-hidden="true"><i></i><span>放大寻找挂球里的祝福</span><i></i></div>
       <button id="unwrap" hidden type="button" aria-haspopup="dialog" aria-controls="parcel">
         <img src="bow.webp" alt="" width="48" height="35" fetchpriority="low">
         <span id="unwrap-label">拆开圣诞礼物</span>
@@ -129,29 +126,6 @@
       </button>
     </main>
   </div>
-  <template id="wish-pin">
-    <button type="button" class="wish-pin" aria-haspopup="dialog" aria-controls="wish" hidden>
-      <svg aria-hidden="true" viewBox="0 0 32 27" fill="none" stroke-linejoin="round">
-        <path d="M2 9 16 1 30 9v15H2z" fill="#bb8030" stroke="#ffedbf" class="flap"/>
-        <rect x="1" y="5" width="30" height="21" rx="3" fill="#fff0c0" stroke="#6a320f"/>
-        <path d="M2 24 16 13l14 11" fill="#edb866" stroke="#c18c45"/>
-        <path d="M2 6.8 14.2 16q1.8 1.3 3.6 0L30 6.8" fill="#fff8dc" stroke="#894b25" stroke-width="1.6"/>
-        <path d="M16 13.1c-3.8-4.6-8 1.1 0 6.5 8-5.4 3.8-11.1 0-6.5Z" fill="#b7102e" stroke="#9e1027"/>
-      </svg>
-    </button>
-  </template>
-  <dialog id="wish" aria-labelledby="wish-title" aria-describedby="wish-body">
-    <div class="wish-card">
-      <button id="wish-close" type="button" aria-label="收起祝福，回到圣诞树" autofocus>
-        <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
-      </button>
-      <div class="wish-star" aria-hidden="true"><img alt="" width="66" height="66" src="polaris.webp"></div>
-      <h2 id="wish-title" aria-label="写给万万"><span lang="en">For Wanwan</span></h2>
-      <p id="wish-body" aria-live="polite" aria-atomic="true"></p>
-      <div class="wish-sky" id="wish-sky" role="group" aria-label="树上的十二颗星"></div>
-      <div class="wish-year" lang="zh-CN">轻点星星，翻阅祝福</div>
-    </div>
-  </dialog>
   <dialog id="parcel" aria-labelledby="parcel-title" aria-describedby="parcel-message">
     <button id="parcel-close" aria-label="收起礼物，回到圣诞树" type="button" autofocus>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg>
@@ -283,12 +257,11 @@
   </dialog>
   <audio id="score" src="wanwan-nocturne.mp3" preload="auto" loop playsinline hidden></audio>
   <script defer data-export="WinterFoyer" src="foyer.js?v=carol2"></script>
-  <script defer data-export="WinterParcel" src="parcel.js?v=ribbon2"></script>
-  <script defer data-export="FirModel" src="fir.js?v=alpenglow1"></script>
-  <script defer data-export="WinterRenderer" src="winter.js?v=alpenglow1"></script>
-  <script defer data-export="WinterFallback" src="winter-fallback.js?v=alpenglow1"></script>
-  <script defer data-export="WinterWishes" src="wishes.js?v=solace2"></script>
-  <script defer data-export="WinterCard" src="card.js?v=carol1"></script>
+  <script defer data-export="WinterParcel" src="parcel.js?v=still1"></script>
+  <script defer data-export="FirModel" src="fir.js?v=still1"></script>
+  <script defer data-export="WinterRenderer" src="winter.js?v=still1"></script>
+  <script defer data-export="WinterFallback" src="winter-fallback.js?v=still1"></script>
+  <script defer data-export="WinterCard" src="card.js?v=still1"></script>
   <noscript>
     <style>
       #stage{display:none}
@@ -378,7 +351,7 @@
           await Promise.all(missing.map(recover));
         }
         clearTimeout(timeout);
-        if (!window.WinterCard || !window.WinterWishes || !window.WinterParcel ||
+        if (!window.WinterCard || !window.WinterParcel ||
             (!window.WinterFallback && !(window.FirModel && window.WinterRenderer)) ||
             sheets.some(el => !styled(el) && !styled(el.nextElementSibling))) {
           showRetry();

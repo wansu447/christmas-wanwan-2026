@@ -149,25 +149,7 @@
     return positions;
   }
 
-  // Pick a few well spaced baubles on each face. Branch density changes
-  // the random sequence, so each detail level has its own arrangement.
-  function wishSpots(positions,level){
-    const chosen=[
-      [38,42,47, 59,85,87,75,81,67, 109,113,121],
-      [18,28,45, 63,80,73,61,77,55, 96,110,105],
-      [36,37,41, 65,62,68,59,73,75, 91,99,100]
-    ][level];
-    return chosen.map(i=>{
-      const {p,size,a}=positions[i];
-      const ry=size*(i%8===1?1.52:1);
-      return {p,size,ry,a,drop:ry+.115+size*.36};
-    });
-  }
-  function recordedSpots(){
-    // RNG state immediately before the ornaments in the mobile film.
-    return wishSpots(placeOrnaments(randomSource(3852119272)),1);
-  }
-  function build({mesh,points,anchors},level){
+  function build({mesh,points},level){
     const rng=randomSource(242512), rnd=(a,b)=>a+(b-a)*rng(), chance=p=>rng()<p;
     const red=[.91,.028,.055],cranberry=[.57,.012,.037],gold=[1,.68,.21],pearl=[1,.89,.71],pine=[.025,.20,.136];
     const lamps=[[1,.62,.23],[1,.86,.55],[1,.49,.125],[1,.78,.38],[.96,.95,.83]];
@@ -345,12 +327,15 @@
       }
     }
     const positions=placeOrnaments(rng);
-    const keepsakes=wishSpots(positions,level);
-    if(anchors)anchors(keepsakes);
-    // Reserve evenly spaced positions for the wider decorations. The chosen
-    // notes keep exactly the same pivots in the renderer and the film.
+    // Leave room for the inlaid baubles and their beaded caps. Branch
+    // density changes the placement sequence at each detail level.
+    const inlaid=[
+      [38,42,47, 59,85,87,75,81,67, 109,113,121],
+      [18,28,45, 63,80,73,61,77,55, 96,110,105],
+      [36,37,41, 65,62,68,59,73,75, 91,99,100]
+    ][level];
     const style=Array(positions.length).fill("globe");
-    const reserved=keepsakes.map(note=>note.p);
+    const reserved=inlaid.map(i=>positions[i].p);
     const nearest=(p,set)=>set.reduce((d,q)=>Math.min(d,Math.hypot(...sub(p,q))),10);
     const accents=[];
     function spaceOut(name,count,low,high,gap,spacing){
@@ -542,9 +527,9 @@
           tail=q;
         }
       }else rod(cap,add(cap,[0,.046,0]),.004,.004,gold,3,4);
-      const note=keepsakes.findIndex(item=>item.p===p),special=note>=0;
-      // Four of the twelve sealed ornaments carry the deer miniature.
-      const material=special?([1,6,8,9].includes(note)?6:13):i%5===3?7:i%6===2?6:i%4===0?18:4;
+      const pattern=inlaid.indexOf(i),special=pattern>=0;
+      // Alternate enamel and miniature deer on the inlaid baubles.
+      const material=special?([1,6,8,9].includes(pattern)?6:13):i%5===3?7:i%6===2?6:i%4===0?18:4;
       const enamel=special?(i%2?cranberry:[.018,.31,.28]):material===6?
         [cranberry,[.029,.197,.37],red][Math.floor(i/6)%3]:color;
       // Keep the silhouette smooth even for a full-screen ornament.
@@ -846,5 +831,5 @@
     send("crystals");
     return {sprays,ornaments:positions.length,clusters:clusters.length,particles:total};
   }
-  window.FirModel={build,needles,cameos,recordedSpots};
+  window.FirModel={build,needles,cameos};
 })();

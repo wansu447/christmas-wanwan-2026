@@ -801,7 +801,7 @@ void main(){
 }
 `;
 
-function createRenderer(canvas,zone,placeWishes,invalidate){
+function createRenderer(canvas,zone,invalidate){
   const narrow=Math.min(innerHeight,innerWidth)<650;
   const cores=navigator.hardwareConcurrency||6;
   const level=cores<=4||navigator.deviceMemory<=2?0:narrow?1:2;
@@ -888,9 +888,7 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
   const valley=gl.getUniformLocation(bg.program,"valley");
   let layout,portrait=false,loadedAt=-1;
   const blocks=[],shadows=[],layers={};
-  let ornaments;
   const stats=FirModel.build({
-    anchors:spots=>{ornaments=spots},
     mesh:(v,i,contact)=>(contact?shadows:blocks).push({v:buffer(v),i:buffer(i,gl.ELEMENT_ARRAY_BUFFER),count:i.length}),
     points:(layer,items)=>{layers[layer]={buffer:buffer(items),count:items.length/10}}
   },level);
@@ -905,7 +903,7 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
   const maxSide=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
   const pixelBudget=[1536000,3686400,3840*2160][level];
   const matchReduced=matchMedia("(prefers-reduced-motion: reduce)");
-  let aspect=[],xMid=0,scale=1,frameTimes=[],last=0,view;
+  let aspect=[],xMid=0,scale=1,frameTimes=[],last=0;
   function resize(){
     const rect=zone.getBoundingClientRect(), client=canvas.getBoundingClientRect();
     const w=client.width,h=client.height;
@@ -926,7 +924,6 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
     const midY=(rect.top+rect.height*.5-client.top)*ratio-.08*pixels;
     xMid=(rect.left+rect.width*.5-client.left)*ratio;
     aspect=[canvas.width,canvas.height,pixels,midY];
-    view={cx:xMid/ratio,cy:midY/ratio,unit:pixels/ratio,w,h};
     gl.viewport(0,0,canvas.width,canvas.height);
   }
   resize();
@@ -1007,7 +1004,6 @@ function createRenderer(canvas,zone,placeWishes,invalidate){
     bind(dust,t,angle,hit);
     drawLayer("weather");
     gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(1);
-    if(placeWishes && camera.zoom>1 && t>=4.7)placeWishes(ornaments,view,camera,t,angle);
   }
   return {render,resize,stats};
 }

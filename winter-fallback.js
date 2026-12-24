@@ -1,5 +1,5 @@
 // A local recording of the same procedural fir for browsers without WebGL.
-window.WinterFallback = function (canvas, zone, placeWishes) {
+window.WinterFallback = function (canvas, zone) {
   "use strict";
   const ctx = canvas.getContext("2d", {alpha:false});
   const video = document.createElement("video");
@@ -7,12 +7,9 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   const forest = new Image();
   const filmUrl = "winter-loop.mp4?v=alpenglow1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const note = document.querySelector(".drag-note");
   const plate = document.createElement("canvas");
   plate.width=1078; plate.height=1540;
   const loopStart=6;
-  const ornaments=window.FirModel?.recordedSpots();
-  let view;
   const ink=plate.getContext("2d");
   // A soft cone preserves the needles and lets the village appear
   // beyond the tree, even on a narrow phone. Compose this mask only once.
@@ -53,7 +50,6 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     h=Math.min(r.height,r.width/.7)*scale; w=h*.7;
     x=(r.left-b.left+r.width/2)*scale-w/2;
     y=(r.top-b.top+r.height/2)*scale-h/2;
-    view={cx:(x+w/2)/scale,cy:(y+h/2-.08*h/7.34)/scale,unit:h/7.34/scale,w:b.width,h:b.height};
     sky=ctx.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,h*.79);
     sky.addColorStop(0,"#122342");sky.addColorStop(.58,"#091327");sky.addColorStop(1,"#020719");
     painted=-1;
@@ -98,12 +94,6 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
       if(at===-2)ctx.globalAlpha=Math.max(0,Math.min(1,(time-.81)/1.2));
       ctx.drawImage(plate,x,y,w,h);
       ctx.restore();
-      if(ornaments && placeWishes && camera.zoom>1 && time>=4.7 && (at===-2||at>=4.5)){
-        // Match the actual frame drawn, including a paused or seeking player.
-        const t=at===-2?8:Math.floor(at*24)/24;
-        const angle=1.88+.213*(Math.min(t,6)-.227)+Math.PI/10*Math.max(0,t-6);
-        placeWishes(ornaments,view,camera,t,angle);
-      }
     }
     for(const [a,b,c,d] of snow){
       const px=a*W+8*Math.sin(time*.41+6*b);
@@ -129,7 +119,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     if(!video.src)video.src=filmUrl;
     const starting=video.play();
     if(starting)starting.then(()=>{denied=false}).catch(e=>{
-      if(e.name!=="AbortError"){denied=true;note.hidden=true;draw()}
+      if(e.name!=="AbortError"){denied=true;draw()}
     });
   }
   function pause(){active=false;video.pause()}
@@ -185,10 +175,8 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
   video.setAttribute("playsinline","");
   video.setAttribute("webkit-playsinline","");
   video.preload="auto";
-  note.hidden=true;
   video.addEventListener("loadedmetadata",applyTurn);
   video.addEventListener("loadeddata",()=>{
-    note.hidden=false;
     if(active&&wantsMotion){
       if(time>1.4)video.currentTime=time>=4.7?8:time;
       usePoster=false;
@@ -203,7 +191,7 @@ window.WinterFallback = function (canvas, zone, placeWishes) {
     if(video.paused||pendingTurn)draw();
     applyTurn();
   });
-  video.addEventListener("error",()=>{note.hidden=true;draw()});
+  video.addEventListener("error",draw);
   if(!reduced.matches)video.src=filmUrl;
   return {resize,play,pause,render,reset};
 };

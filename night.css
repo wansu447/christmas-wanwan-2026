@@ -25,18 +25,6 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 .year i::after {content:"";width:4px;height:4px;position:absolute;right:1px;top:-1.5px;background:#ffe4ad;transform:rotate(45deg)}
 .year i:last-child{transform:scaleX(-1)}
 @keyframes dedicate {from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-.drag-note{
-  position:absolute;z-index:1;pointer-events:none;bottom:var(--tool-bottom);
-  height:var(--tool);left:0;right:0;display:flex;align-items:center;justify-content:center;
-  gap:1em;color:#ffe9bc;opacity:0;white-space:nowrap;
-  font:500 clamp(14px,1.85svh,23px)/1.5 "Songti SC","STSong","SimSun",serif;
-  letter-spacing:.16em;text-shadow:0 1px 4px #020916,0 0 16px #051021;
-  transition:opacity 1.1s ease
-}
-.drag-note i{width:min(5vw,3.5em);height:1px;position:relative;background:linear-gradient(90deg,transparent,#ebc280b3)}
-.drag-note i::after{content:"";position:absolute;right:-.21em;top:50%;transform:translateY(-50%);width:.56em;height:.86em;background:#ffe6ab;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
-.drag-note i:last-child{transform:scaleX(-1)}
-.view-ready:not(.closeup) .drag-note{opacity:.89}
 @media(max-width:540px) {
   .greeting {font-size:min(11.9vw,7.3svh)}
   .dedication{top:calc(var(--top) + 6px)}
@@ -50,12 +38,9 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 }
 @media(orientation:landscape) and (max-height:540px){
   #tree-frame{inset:4svh 43% 6svh 0}
-  .dedication,.drag-note{left:52%;right:3%}
+  .dedication{left:52%;right:3%}
   .dedication{top:28%;height:30%}
   .greeting{font-size:clamp(30px,5.3vw,59px)}
-  .drag-note{top:77%;bottom:auto;font-size:clamp(12px,2.1vw,15px);letter-spacing:.06em;
-    background:radial-gradient(ellipse closest-side,#01091ac7,#020e227d 76%,transparent)}
-  .drag-note i{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition:none!important}}
 .scene {
@@ -88,7 +73,6 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 #zoom-value{min-width:3.05em;border-right:1px solid #f8dda64a;font:400 16px/1 Georgia,serif;letter-spacing:.02em;padding-right:6px}
 .scene.closeup #spin,.scene:not(.closeup) #zoom-out,.scene:not(.closeup) #zoom-reset{display:none}
 
-.scene.closeup .drag-note{visibility:hidden}
 .scene .dedication{filter:opacity(1);transition:filter .21s ease}
 .scene.closeup .dedication{filter:opacity(0)}
 .scene.closeup #zoom-reset,.scene.closeup #zoom-out{animation:detail-in .22s ease-out both}
@@ -100,18 +84,11 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 @media(max-height:680px){
   .scene {--tool:38px;--tool-bottom:calc(var(--bottom) + 4px)}
 }
-@media(max-width:414px){
-  .drag-note{gap:.78em;font-size:clamp(13px,3.75vw,15px);letter-spacing:.1em}
-  .drag-note i{width:1.25em}
-}
 @media(max-width:355px) {
   .scene{--tool:38px;--gutter:9px}
   #spin{left:9px}
-  .drag-note{font-size:13px;letter-spacing:.07em;gap:.65em}
-  .drag-note i{width:.7em}
   #zoom-reset{padding-inline:10px}
 }
-@media(max-width:337px){.drag-note i{display:none}}
 @media(orientation:landscape) and (max-height:540px){
   .scene {--gutter:max(12px,env(safe-area-inset-right))}
   #zoom-value {font-size:15px}
@@ -119,7 +96,6 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 @media(orientation:landscape) and (max-height:540px) and (min-width:610px){
   #zoom-reset {left:calc(max(14px,env(safe-area-inset-left)) + 48px);transform:none}
 }
-
 
 /* Let the inscription, interface and framing scale together on big screens. */
 @media(min-height:1100px) and (min-width:1100px){
@@ -132,7 +108,6 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
   .year{font-size:1.37svh;gap:1.18em}
   .year i{width:3.65em}
   .year i::after{width:.34em;height:.34em;top:-.17em}
-  .drag-note{font-size:1.55svh}
   .scene .switch{width:var(--tool);height:var(--tool)}
   #replay,#spin{left:var(--gutter)}
   #music-toggle{right:var(--gutter)}
@@ -161,22 +136,4 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:5px}
 }
 @media (forced-colors:active){
   .greeting{color:CanvasText;background:none}
-  #wish-title{-webkit-text-fill-color:CanvasText}
-}
-
-/* Keep the small clue available after the gift takes the centre position. */
-.scene.with-parcel:not(.closeup) :is(#spin,#zoom-in)::after{
-  position:absolute;top:calc(100% + 3px);white-space:nowrap;
-  color:#fae3b7;font:500 clamp(11px,1.23svh,19px)/1.24 "Songti SC","STSong","SimSun",serif;
-  letter-spacing:.085em;text-shadow:0 1px 4px #010617,0 0 10px #010617;
-}
-.scene.with-parcel #zoom-in::after{content:"找祝福"}
-.scene.with-parcel #spin[aria-pressed=true]::after{content:"暂停"}
-.scene.with-parcel #spin[aria-pressed=false]::after{content:"旋转"}
-.scene.closeup #zoom-in::after{content:none}
-@media(max-height:850px){
-  .scene{--tool-bottom:max(23px,calc(env(safe-area-inset-bottom) + 19px),calc(var(--bottom) + 1.4svh + 6px))}
-}
-@media(max-height:680px){
-  .scene{--tool-bottom:max(23px,calc(env(safe-area-inset-bottom) + 18px))}
 }

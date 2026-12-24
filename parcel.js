@@ -203,12 +203,11 @@ window.WinterParcel=function(scene,chime){
   return {dialog,
     reveal(){
       if(!trigger.hidden)return;
-      scene.classList.add("with-parcel");
       trigger.hidden=false;
     },
     reset(){
       trigger.hidden=true;seen=false;label.textContent="拆开圣诞礼物";
-      dismiss();scene.classList.remove("with-parcel");
+      dismiss();
     }
   };
 };
