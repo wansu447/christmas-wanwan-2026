@@ -5,7 +5,7 @@ window.WinterCard = function () {
   const stage = document.getElementById("stage");
   const intro = document.getElementById("intro");
   const scene = document.getElementById("scene");
-  const openGlobe = document.getElementById("open-globe");
+  const openBell = document.getElementById("open-globe");
   const musicToggle = document.getElementById("music-toggle");
   const hint = document.getElementById("intro-hint");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -210,8 +210,8 @@ window.WinterCard = function () {
       console.warn("Using light display",error.message);
       makeFallback();
     }
-    openGlobe.disabled=false;
-    hint.textContent="轻触水晶球，点亮圣诞";
+    openBell.disabled=false;
+    hint.textContent="轻触金铃";
   }
   // Pan is measured in world units at 1x. The projection scales about the
   // visual centre of the fir, leaving snow, text and all controls screen-fixed.
@@ -497,8 +497,8 @@ window.WinterCard = function () {
   }
   addEventListener("resize",resize);
   if(window.visualViewport)visualViewport.addEventListener("resize",resize);
-  openGlobe.addEventListener("click",()=>{
-    if(openGlobe.disabled||opened)return;
+  openBell.addEventListener("click",()=>{
+    if(openBell.disabled||opened)return;
     opened=true;
     resetCamera();
     if(renderer.reset)renderer.reset();
@@ -506,7 +506,7 @@ window.WinterCard = function () {
     manual=0;velocity=0;hit.time=-100;last=0;still=false;
     stage.classList.add("open");
     scene.removeAttribute("aria-hidden");
-    openGlobe.tabIndex=-1;
+    openBell.tabIndex=-1;
     replay.focus({preventScroll:true});
     intro.setAttribute("aria-hidden","true");
     if(musicEnabled)startMusic();
@@ -522,8 +522,8 @@ window.WinterCard = function () {
     pauseMusic(true);
     stage.classList.remove("open");
     intro.removeAttribute("aria-hidden");
-    openGlobe.tabIndex=0;
-    openGlobe.focus({preventScroll:true});
+    openBell.tabIndex=0;
+    openBell.focus({preventScroll:true});
     scene.setAttribute("aria-hidden","true");
   });
   document.addEventListener("visibilitychange",()=>{

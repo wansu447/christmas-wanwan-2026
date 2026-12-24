@@ -5,85 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050d22">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-NgiFWnIsqi0r5JbmR4vMfK0AbyaP6QuRMpn7Zlw+AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gqTEQLU+NeCRpXntljhIFmWqhhXhDldxkCDFmpuVFQQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>万万的圣诞星愿 · 2026</title>
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="starlight.svg" type="image/svg+xml">
   <link rel="stylesheet" href="night.css?v=solace1">
   <link rel="stylesheet" href="wishes.css?v=solace1">
   <link rel="stylesheet" href="parcel.css?v=solace1">
-  <link rel="preload" href="nocturne.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="foyer.css?v=solace1">
+  <link rel="preload" href="carillon.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="foyer.css?v=carol1">
 </head>
 <body>
   <div class="stage" id="stage">
-    <section class="intro" id="intro" aria-label="万万的圣诞水晶球">
-      <div class="snowfield" aria-hidden="true"></div>
-      <div class="gilding" aria-hidden="true">
-        <svg viewBox="0 0 92 92" fill="none">
-          <defs>
-            <linearGradient id="gold-rim" x1="0" y1="0" x2="1" y2=".42">
-              <stop stop-color="#a46f35"/><stop offset=".32" stop-color="#f5d18e"/>
-              <stop offset=".53" stop-color="#fff8d9"/><stop offset=".7" stop-color="#f1c57e"/><stop offset="1" stop-color="#a46f35"/>
-            </linearGradient>
-            <g id="turn">
-              <path d="M1 90 V45 Q1 1 45 1 H90 M7 72 V47 Q7 7 47 7 H72" stroke="url(#gold-rim)" stroke-width="1.18"/>
-              <path d="M10 10 Q24 23 34 13 Q23 24 31 31 Q24 23 13 34 Q23 24 10 10" fill="url(#gold-rim)"/>
-              <circle cx="35" cy="35" r="1.75" fill="#ffe5b0"/>
-            </g>
-          </defs>
-          <use href="#turn"/>
-        </svg>
-        <svg viewBox="0 0 92 92" fill="none"><use href="#turn"/></svg>
-        <svg viewBox="0 0 92 92" fill="none"><use href="#turn"/></svg>
-        <svg viewBox="0 0 92 92" fill="none"><use href="#turn"/></svg>
+    <section class="intro" id="intro" aria-label="万万的圣诞花窗">
+      <div class="lodge" aria-hidden="true">
+        <picture class="vista">
+          <source media="(max-aspect-ratio: 7/10)" srcset="vesper-tall.webp">
+          <source media="(max-aspect-ratio: 4/3)" srcset="vesper-square.webp">
+          <img src="vesper-wide.webp" data-cover-art alt="" draggable="false" fetchpriority="high">
+        </picture>
+        <div class="candlewash"></div>
       </div>
-      <div class="case">
-        <div class="ice" aria-hidden="true"></div>
-        <div class="reflection" aria-hidden="true"></div>
-        <canvas id="meridian" class="meridian" aria-hidden="true"></canvas>
-        <img src="nocturne.webp" class="globe" width="1254" height="1254" alt="雪山与钟楼前，水晶球里的大鹿和小鹿轻轻碰鼻" draggable="false" fetchpriority="high">
+      <div class="casements" aria-hidden="true">
+        <div class="sash west"><i></i><b></b></div>
+        <div class="sash east"><i></i><b></b></div>
       </div>
-      <canvas class="glints" id="glints" aria-hidden="true"></canvas>
-      <header class="inscription">
-        <div class="diadem" aria-hidden="true">
-          <svg viewBox="0 0 252 76" fill="none">
+      <div class="pendulum" aria-hidden="true">
+        <div class="chain"></div>
+        <div class="case">
+          <svg class="little-bell" viewBox="0 0 260 260" fill="none" stroke-linejoin="round" aria-hidden="true">
             <defs>
-              <g id="spire">
-                <path d="M126 0 132 31 126 38 120 31Z" fill="url(#gold-rim)"/>
-                <path d="M126 0 126 38 120 31Z" fill="#fcf3ce"/>
-                <path d="M105 16 116 23 120 31 112 27Z" fill="url(#gold-rim)"/>
-                <path d="M105 16 116 23 120 31Z" fill="#fff4d6"/>
-              </g>
-              <g id="quill" stroke="url(#gold-rim)" stroke-linecap="round">
-                <path d="M2 38 H62 C76 38 76 27 68 29 C58 31 80 54 94 38"/>
-                <path d="M42 38 Q73 39 78 48 Q86 59 92 54" opacity=".77"/>
-                <path d="M49 33 L51 38 49 43 47 38 Z M81 22 Q82 29 89 30 Q82 31 81 38 Q80 31 73 30 Q80 29 81 22" fill="#ffe3ac" stroke="none"/>
-                <circle cx="32" cy="38" r="2" fill="#edca91"/>
-              </g>
-            </defs>
-            <use href="#quill"/><use href="#quill" transform="translate(252) scale(-1 1)"/>
-            <use href="#spire"/><use href="#spire" transform="rotate(90 126 38)"/><use href="#spire" transform="rotate(180 126 38)"/><use href="#spire" transform="rotate(270 126 38)"/>
-            <circle cx="126" cy="38" r="7.2" stroke="#ffeaba" stroke-width="1.84" fill="#881126"/>
-            <path d="M121 38 126 32 130 35 126 40Z" fill="#f53e37"/><circle cx="124" cy="35" r="1.25" fill="white"/>
-          </svg>
-        </div>
-        <span class="occasion" lang="en">Christmas <i></i> 2026</span>
-        <span class="monogram" lang="en"><span>For </span><span>Wanwan</span></span>
-        <span class="recipient-name"><i></i>万万亲启<i></i></span>
-      </header>
-      <button id="open-globe" class="open-case" type="button" disabled aria-label="轻触水晶球，点亮万万的圣诞树">
-        <span class="invitation">
-          <svg class="cartouche" viewBox="0 0 300 54" preserveAspectRatio="none" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="enamel" x2="0" y2="1">
-                <stop stop-color="#10434c"/><stop offset=".36" stop-color="#0b2934"/>
-                <stop offset="1" stop-color="#05171f"/>
+              <linearGradient id="bell-foil" x2="1" y2=".3">
+                <stop stop-color="#71360b"/><stop offset=".18" stop-color="#e29c42"/>
+                <stop offset=".38" stop-color="#fff2bd"/><stop offset=".48" stop-color="#ffda8b"/>
+                <stop offset=".76" stop-color="#894914"/><stop offset=".94" stop-color="#f7be61"/><stop offset="1" stop-color="#6d350c"/>
               </linearGradient>
+              <linearGradient id="red-silk" x1=".36" x2=".49" y2="1">
+                <stop stop-color="#520817"/><stop offset=".36" stop-color="#c62135"/><stop offset=".7" stop-color="#850518"/><stop offset="1" stop-color="#360514"/>
+              </linearGradient>
+              <path id="velvet-loop" d="M132 57 Q72-1 50 22 C37 36 18 69 32 82 Q47 97 95 68 Q83 88 64 92 Q39 96 37 151 L57 135 76 147 Q65 114 100 100 L128 66Z"/>
             </defs>
-            <path d="M31 3 H269 Q288 3 292 20 L298 27 292 34 Q288 51 269 51 H31 Q12 51 8 34 L2 27 8 20 Q12 3 31 3Z" fill="url(#enamel)" stroke="url(#gold-rim)" stroke-width="1.22"/>
-            <path d="M22 19 Q23 26 31 27 Q23 28 22 35 Q21 28 13 27 Q21 26 22 19 M278 19 Q279 26 287 27 Q279 28 278 35 Q277 28 269 27 Q277 26 278 19" fill="url(#gold-rim)"/>
+            <circle cx="130" cy="26" r="9" stroke="url(#bell-foil)" stroke-width="5"/>
+            <path fill="url(#bell-foil)" stroke="#ffdc88" d="M37 219 C97 164 38 65 130 62 C222 65 163 164 223 219Z"/>
+            <ellipse cx="130" cy="219" rx="94" ry="19" fill="#331d13" stroke="url(#bell-foil)" stroke-width="6"/>
+            <circle cx="130" cy="223" r="15" fill="url(#bell-foil)"/>
+            <path d="M64 168 Q130 148 196 168 L204 190 Q130 169 56 190Z" fill="#093a34" stroke="#ffdc88" stroke-width="2"/>
+            <path d="M130 90 135 114 151 103 141 119 164 124 141 129 151 145 135 135 130 158 125 135 109 145 119 129 96 124 119 119 109 103 125 114Z" fill="#fff6db" stroke="#bc7726"/>
+            <g fill="url(#red-silk)" stroke="#570915">
+              <use href="#velvet-loop"/><use href="#velvet-loop" transform="translate(260) scale(-1 1)"/>
+              <circle cx="130" cy="54" r="17" stroke="url(#bell-foil)" stroke-width="4"/>
+            </g>
           </svg>
+          <img class="chime" src="carillon.webp" width="1254" height="1254" data-cover-art alt="" draggable="false" fetchpriority="high">
+        </div>
+      </div>
+      <canvas id="glints" aria-hidden="true"></canvas>
+      <header class="inscription">
+        <div class="occasion" lang="en">Christmas <i></i> 2026</div>
+        <h1 class="monogram" lang="en">For Wanwan</h1>
+        <div class="recipient-name">
+          <svg viewBox="0 0 90 22" fill="none" aria-hidden="true">
+            <g id="flourish" stroke="currentColor" stroke-linecap="round">
+              <path d="M1 11H34C52 11 51 3 42 5C28 8 52 23 71 11H85 M48 11Q60 5 66 9"/>
+              <path d="M75 11Q80 10 81 5Q82 10 87 11Q82 12 81 17Q80 12 75 11" fill="currentColor"/>
+              <circle cx="27" cy="11" r="1.65" fill="currentColor"/>
+            </g>
+          </svg>
+          万万亲启
+          <svg viewBox="0 0 90 22" fill="none" aria-hidden="true"><use href="#flourish"/></svg>
+        </div>
+      </header>
+      <button id="open-globe" class="bell-trigger" type="button" disabled aria-label="轻触金铃，推开万万的圣诞花窗">
+        <span class="invitation">
           <span id="intro-hint">正在准备</span>
         </span>
       </button>
@@ -289,13 +282,13 @@
     </div>
   </dialog>
   <audio id="score" src="wanwan-nocturne.mp3" preload="auto" loop playsinline hidden></audio>
-  <script defer data-export="WinterFoyer" src="foyer.js?v=solace1"></script>
+  <script defer data-export="WinterFoyer" src="foyer.js?v=carol1"></script>
   <script defer data-export="WinterParcel" src="parcel.js?v=ribbon2"></script>
   <script defer data-export="FirModel" src="fir.js?v=alpenglow1"></script>
   <script defer data-export="WinterRenderer" src="winter.js?v=alpenglow1"></script>
   <script defer data-export="WinterFallback" src="winter-fallback.js?v=alpenglow1"></script>
   <script defer data-export="WinterWishes" src="wishes.js?v=solace2"></script>
-  <script defer data-export="WinterCard" src="card.js?v=solace1"></script>
+  <script defer data-export="WinterCard" src="card.js?v=carol1"></script>
   <noscript>
     <style>
       #stage{display:none}
@@ -314,7 +307,6 @@
       const stage = document.getElementById("stage");
       const start = document.getElementById("open-globe");
       const retry = document.getElementById("retry-load");
-      const globe = document.querySelector(".globe");
       const hint = document.getElementById("intro-hint");
       const showRetry = () => {
         if (!start.disabled) return;
@@ -331,20 +323,31 @@
       retry.addEventListener("click", () => location.reload());
       const timeout = setTimeout(showRetry, 12000);
 
-      // A star in the glass remains visible if the front artwork cannot load.
-      let retried = false;
-      function lostGlobe() {
-        globe.parentElement.classList.add("art-missing");
-        if (retried) return;
-        retried = true;
-        globe.src = "nocturne.webp?retry=1";
+      // Keep the hanging bell and the view independent on a slow connection.
+      // Retry the selected <picture> source without downloading every size.
+      for (const image of document.querySelectorAll("img[data-cover-art]")) {
+        const holder = image.parentElement;
+        const loaded = () => {
+          holder.classList.remove("art-missing");
+          holder.classList.add("painted");
+        };
+        function lost() {
+          holder.classList.remove("painted");
+          holder.classList.add("art-missing");
+          const url = new URL(image.currentSrc || image.src);
+          if (url.searchParams.has("retry")) return;
+          const source = [...holder.querySelectorAll("source")].find(s => matchMedia(s.media).matches);
+          url.searchParams.set("retry", "1");
+          if (source) source.srcset = url.href;
+          else image.src = url.href;
+        }
+        image.addEventListener("load", loaded);
+        image.addEventListener("error", lost);
+        if (image.complete) {
+          if (image.naturalWidth) loaded();
+          else lost();
+        }
       }
-      globe.addEventListener("error", lostGlobe);
-      globe.addEventListener("load", () => globe.parentElement.classList.remove("art-missing"));
-      if (globe.complete && !globe.naturalWidth) lostGlobe();
-      if (!globe.complete) setTimeout(() => {
-        if (!globe.complete) globe.parentElement.classList.add("art-missing");
-      }, 1150);
 
       // Retry only the fixed, local scripts and styles declared by the page.
       function recover(node) {
