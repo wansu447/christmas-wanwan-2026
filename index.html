@@ -10,7 +10,7 @@
   <link rel="preload" href="great-vibes.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="starlight.svg" type="image/svg+xml">
   <link rel="stylesheet" href="night.css?v=still1">
-  <link rel="stylesheet" href="parcel.css?v=still1">
+  <link rel="stylesheet" href="parcel.css?v=kept1">
   <link rel="preload" href="carillon.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="foyer.css?v=carol1">
 </head>
@@ -121,7 +121,14 @@
       </header>
       <button id="unwrap" hidden type="button" aria-haspopup="dialog" aria-controls="parcel">
         <img src="bow.webp" alt="" width="48" height="35" fetchpriority="low">
-        <span id="unwrap-label">拆开圣诞礼物</span>
+        <svg class="receipt-symbol" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor">
+          <circle cx="14" cy="14" r="11.25" stroke-width="1.4"/>
+          <path d="m8.8 14.1 3.5 3.65 7.05-7.54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="unwrap-label">圣诞留念</span>
+        <svg class="open-receipt" aria-hidden="true" viewBox="0 0 10 16" fill="none" stroke="currentColor">
+          <path d="M2.5 3 7.5 8 2.5 13" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
         <svg aria-hidden="true" width="13" height="19" viewBox="0 0 16 22"><path d="M8 0 Q9 10 16 11 Q9 12 8 22 Q7 12 0 11 Q7 10 8 0Z" fill="currentColor"/></svg>
       </button>
     </main>
@@ -185,6 +192,51 @@
           <g class="case-front">
             <path d="M85 223 175 165 537 182 541 194 468 250 85 241Z" fill="url(#inner-velvet)" stroke="url(#box-gilt)" stroke-width="7" stroke-linejoin="round"/>
             <ellipse cx="303" cy="211" rx="214" ry="54" fill="url(#box-ember)"/>
+            <g class="memory-medal" transform="translate(289 123)">
+              <defs>
+                <linearGradient id="medal-rim" x1=".1" y1="0" x2=".82" y2="1">
+                  <stop stop-color="#8f4d19"/><stop offset=".16" stop-color="#ffdd87"/>
+                  <stop offset=".28" stop-color="#fff7d7"/><stop offset=".51" stop-color="#c58c38"/>
+                  <stop offset=".64" stop-color="#925018"/><stop offset=".76" stop-color="#ffdd83"/>
+                  <stop offset=".9" stop-color="#fff6d3"/><stop offset="1" stop-color="#935421"/>
+                </linearGradient>
+                <radialGradient id="medal-face" cx=".37" cy=".17" r=".9">
+                  <stop stop-color="#387164"/><stop offset=".48" stop-color="#135043"/>
+                  <stop offset=".88" stop-color="#06302d"/><stop offset="1" stop-color="#01191e"/>
+                </radialGradient>
+                <linearGradient id="medal-check" x1=".15" y1=".75" x2=".82" y2=".38">
+                  <stop stop-color="#e6ad54"/><stop offset=".38" stop-color="#ffedaf"/>
+                  <stop offset=".68" stop-color="#f6ce71"/><stop offset="1" stop-color="#fff9d1"/>
+                </linearGradient>
+                <g id="medal-sprig" fill="url(#medal-rim)">
+                  <path d="M-3 71Q-63 66-70 8" stroke="#e9b565" stroke-width="2.4"/>
+                  <path d="M-67 26Q-85 18-79 1Q-66 10-67 26M-65 32Q-66 15-55 10Q-51 22-65 32
+                  M-55 47Q-73 44-77 28Q-61 31-55 47M-52 49Q-57 34-49 25Q-41 39-52 49
+                  M-34 61Q-56 65-63 51Q-46 49-34 61M-34 60Q-47 51-43 39Q-30 46-34 60
+                  M-14 69Q-31 80-44 68Q-31 61-14 69M-12 68Q-29 65-30 51Q-18 52-12 68"/>
+                </g>
+              </defs>
+              <g class="medal-face">
+                <circle r="115" cy="5" fill="#814016"/>
+                <circle r="114" fill="url(#medal-rim)" stroke="#9e6624" stroke-width="2"/>
+                <circle r="106" fill="#79420e" stroke="#fef3bf" stroke-width="2"/>
+                <circle r="101" stroke="#ffdb86" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 9.81"/>
+                <circle r="95" fill="url(#medal-face)" stroke="url(#medal-rim)" stroke-width="5"/>
+                <circle r="87" stroke="#f4d18a" stroke-width="1.2" opacity=".74"/>
+                <path d="M-69-50A85 85 0 0 1 71-47Q-5-72-73 43Q-94-10-69-50" fill="#faffdc" opacity=".06"/>
+                <use href="#medal-sprig"/><use href="#medal-sprig" transform="scale(-1 1)"/>
+                <use href="#box-star" transform="translate(0 -68) scale(.36)" fill="url(#medal-rim)"/>
+                <use href="#box-star" transform="translate(-32 -59) scale(.14)" fill="#ffdf96"/>
+                <use href="#box-star" transform="translate(32 -59) scale(.14)" fill="#ffdf96"/>
+                <circle cy="70" r="5" fill="url(#wax)" stroke="#ffdf96" stroke-width="2"/>
+                <g class="medal-mark" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M-43 -3L-11 29L47-34" transform="translate(0 4)" stroke="#051913" stroke-width="17" pathLength="100"/>
+                  <path d="M-43 -3L-11 29L47-34" stroke="url(#medal-check)" stroke-width="15" pathLength="100"/>
+                  <path d="M-44 -6L-12 26L46-37" stroke="#fff6cb" stroke-width="2.6" pathLength="100"/>
+                </g>
+                <use class="medal-star" href="#box-star" transform="translate(0 -5) scale(1.42)" fill="url(#medal-check)"/>
+              </g>
+            </g>
             <g class="tiny-letter">
               <g transform="translate(129 14) rotate(-8 170 127)">
                 <rect width="342" height="236" rx="10" fill="url(#ivory)" stroke="#ad6524" stroke-width="4"/>
@@ -235,7 +287,7 @@
       </div>
       <div class="parcel-letter">
         <p class="parcel-sign" lang="en">For Wanwan</p>
-        <h2 id="parcel-title">万万，有份礼物在等你</h2>
+        <h2 id="parcel-title">圣诞快乐，万万</h2>
         <p id="parcel-message" aria-live="polite"></p>
         <div class="pickup-slip" hidden>
           <small>取件地点</small>
@@ -252,12 +304,18 @@
         <p id="parcel-sync" role="status" hidden></p>
         <button id="parcel-retry" type="button" hidden>再打开一次</button>
         <div class="parcel-date" lang="en" aria-hidden="true"><i></i>CHRISTMAS &nbsp; 2026<i></i></div>
+        <button id="back-to-fir" type="button" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 6.5 9h2.9l-5.1 5.1h3.5L3.75 19h16.5l-4.05-4.9h3.5L14.6 9h2.9ZM12 19v3"/>
+          </svg>
+          回到圣诞树
+        </button>
       </div>
     </div>
   </dialog>
   <audio id="score" src="wanwan-nocturne.mp3" preload="auto" loop playsinline hidden></audio>
   <script defer data-export="WinterFoyer" src="foyer.js?v=carol2"></script>
-  <script defer data-export="WinterParcel" src="parcel.js?v=still1"></script>
+  <script defer data-export="WinterParcel" src="parcel.js?v=kept1"></script>
   <script defer data-export="FirModel" src="fir.js?v=still1"></script>
   <script defer data-export="WinterRenderer" src="winter.js?v=still1"></script>
   <script defer data-export="WinterFallback" src="winter-fallback.js?v=still1"></script>

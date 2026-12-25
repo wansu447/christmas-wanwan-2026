@@ -1,5 +1,5 @@
 // The secret is in the personal URL fragment only. An ordinary visit does
-// not request the sealed note. Reopen the same link to see a later delivery.
+// not request the sealed note or disclose the recipient's collection status.
 window.WinterParcel=function(scene,chime){
   "use strict";
   const $=id=>document.getElementById(id);
@@ -8,7 +8,7 @@ window.WinterParcel=function(scene,chime){
   const slip=dialog.querySelector(".pickup-slip"),place=$("pickup-place"),code=$("pickup-code");
   const copy=$("copy-code"),status=$("copy-status"),retry=$("parcel-retry");
   const label=$("unwrap-label"),caption=$("code-caption"),sync=$("parcel-sync");
-  const sheet=dialog.querySelector(".parcel-sheet");
+  const sheet=dialog.querySelector(".parcel-sheet"),back=$("back-to-fir");
   sheet.addEventListener("scroll",()=>close.classList.toggle("scrolled",sheet.scrollTop>8),{passive:true});
   const native=typeof dialog.showModal==="function";
   const dust=dialog.querySelector(".parcel-stars");
@@ -85,6 +85,45 @@ window.WinterParcel=function(scene,chime){
     body.textContent=text;
     post.textContent=pencil;
   }
+  function memory(claimed){
+    clearNote();
+    const kind=claimed?"claimed":"souvenir";
+    trigger.dataset.memory=dialog.dataset.memory=kind;
+    label.textContent=claimed?"礼物已领取":"圣诞留念";
+    trigger.title="查看圣诞纪念卡";
+    sheet.setAttribute("aria-label","圣诞纪念卡");
+    back.hidden=false;
+    if(claimed){
+      say("礼物领取成功","万万，愿拆开礼物时的那份欢喜，\n陪你走进新的一年。");
+    }else{
+      say("圣诞快乐，万万","想再看雪的时候，\n就回来摇一摇这只金铃吧。");
+    }
+  }
+  // Check the personal link while the scene is growing. Only the completed
+  // state may be shown in advance. A pickup ticket still requires a tap.
+  async function prepare(){
+    const id=++sequence;
+    clearNote();
+    delete trigger.dataset.memory;
+    trigger.removeAttribute("title");
+    delete dialog.dataset.memory;
+    sheet.setAttribute("aria-label","圣诞礼物小笺");
+    back.hidden=true;
+    label.textContent="圣诞礼物";
+    say("万万的圣诞礼物","");
+    const secret=location.hash.match(/^#noel-([A-Za-z0-9_-]{43})$/);
+    if(!secret)return memory(false);
+    if(dialog.hasAttribute("open"))return load();
+    if(!window.crypto?.subtle)return;
+    try{
+      const {data}=await read(secret[1]);
+      if(id!==sequence)return;
+      if(data.status==="claimed")memory(true);
+      else label.textContent="拆开圣诞礼物";
+    }catch{
+      // A tap can retry on a slow connection.
+    }
+  }
   function recheck(){
     clearTimeout(refetch);
     if(!document.hidden&&dialog.hasAttribute("open"))refetch=setTimeout(()=>load(true),60000);
@@ -94,18 +133,18 @@ window.WinterParcel=function(scene,chime){
     if(!quiet)clearNote();
     const secret=location.hash.match(/^#noel-([A-Za-z0-9_-]{43})$/);
     if(!secret){
-      say("万万，有份礼物在等你","我把它藏进了一条只发给你的链接里。","从那条链接进来，就能读到我留的小笺。");
-      return;
+      return memory(false);
     }
     if(!window.crypto?.subtle){
       say("这封小笺还没打开","请用手机自带的浏览器打开完整链接。");
       return;
     }
     lastCheck=Date.now();
-    if(!quiet)say("万万，有份礼物在等你","正在打开你的小笺…");
+    if(!quiet)say("万万的圣诞礼物","正在打开…");
     try{
       const {data,encoded}=await read(secret[1]);
       if(id!==sequence)return;
+      if(data.status==="claimed")return memory(true);
       retry.hidden=sync.hidden=true;
       if(active&&encoded===payload){recheck();return}
       const changed=active;
@@ -149,7 +188,8 @@ window.WinterParcel=function(scene,chime){
     if(!dialog.hasAttribute("open"))return;
     if(native)dialog.close();
     else{dialog.removeAttribute("open");scene.removeAttribute("inert")}
-    ++sequence;clearNote();
+    ++sequence;
+    if(!dialog.dataset.memory)clearNote();
     if(!trigger.hidden)trigger.focus({preventScroll:true});
   }
   trigger.addEventListener("click",()=>{
@@ -161,23 +201,28 @@ window.WinterParcel=function(scene,chime){
       dialog.setAttribute("open","");
       close.focus({preventScroll:true});
     }
-    sheet.scrollTop=0;load();chime(seen);seen=true;
+    sheet.scrollTop=0;
+    if(!dialog.dataset.memory)load();
+    chime(seen||!!dialog.dataset.memory);seen=true;
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   if(!native)document.addEventListener("keydown",e=>{if(e.key==="Escape")dismiss()});
   dialog.addEventListener("click",e=>{if(e.target===dialog)dismiss()});
   close.addEventListener("click",dismiss);
+  back.addEventListener("click",dismiss);
   retry.addEventListener("click",()=>load(active));
   function refresh(){
-    if(!document.hidden&&dialog.hasAttribute("open")&&location.hash.startsWith("#noel-"))load(true);
+    if(document.hidden||dialog.dataset.memory||!location.hash.startsWith("#noel-"))return;
+    if(dialog.hasAttribute("open"))load(true);
+    else prepare();
   }
   addEventListener("online",refresh);
   addEventListener("pageshow",e=>{if(e.persisted)refresh()});
   addEventListener("hashchange",()=>{
-    seen=false;label.textContent="拆开圣诞礼物";
-    if(dialog.hasAttribute("open")){sheet.scrollTop=0;load()}
+    seen=false;sheet.scrollTop=0;prepare();
   });
   document.addEventListener("visibilitychange",()=>{
+    if(dialog.dataset.memory)return;
     if(document.hidden)clearTimeout(refetch);
     else if(dialog.hasAttribute("open")&&location.hash.startsWith("#noel-")){
       if(Date.now()-lastCheck>2500)refresh();else recheck();
@@ -200,13 +245,14 @@ window.WinterParcel=function(scene,chime){
     }
     feedback=setTimeout(resetCopy,3200);
   });
+  prepare();
   return {dialog,
     reveal(){
       if(!trigger.hidden)return;
       trigger.hidden=false;
     },
     reset(){
-      trigger.hidden=true;seen=false;label.textContent="拆开圣诞礼物";
+      trigger.hidden=true;seen=false;
       dismiss();
     }
   };

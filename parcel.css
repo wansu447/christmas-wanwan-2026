@@ -77,14 +77,14 @@
 .lid-lift{filter:drop-shadow(0 6px 7px #20031171)}
 .tiny-letter{transform-origin:305px 220px;filter:drop-shadow(0 5px 6px #56131660)}
 .box-flash{transform-origin:304px 185px;mix-blend-mode:screen}
-#parcel[open]:not(.returning) .case-front{animation:make-room 1.31s ease both}
-#parcel[open]:not(.returning) .lid-lift{animation:lift-ribbon 1.52s ease-in-out both}
-#parcel[open]:not(.returning) .lid-rest{animation:set-ribbon 1.52s ease-in-out both}
-#parcel[open]:not(.returning) .tiny-letter{animation:lift-letter 1.72s cubic-bezier(.19,.64,.33,1) both}
-#parcel[open]:not(.returning) .box-flash{animation:box-flash 1.51s ease both}
-#parcel[open]:not(.returning) .parcel-letter{animation:read-note .71s .48s ease both}
-#parcel[open]:not(.returning) .box-trim{animation:trim .76s linear both}
-#parcel[open]:not(.returning) .pickup-slip{animation-delay:.66s}
+#parcel[open]:not(.returning):not([data-memory]) .case-front{animation:make-room 1.31s ease both}
+#parcel[open]:not(.returning):not([data-memory]) .lid-lift{animation:lift-ribbon 1.52s ease-in-out both}
+#parcel[open]:not(.returning):not([data-memory]) .lid-rest{animation:set-ribbon 1.52s ease-in-out both}
+#parcel[open]:not(.returning):not([data-memory]) .tiny-letter{animation:lift-letter 1.72s cubic-bezier(.19,.64,.33,1) both}
+#parcel[open]:not(.returning):not([data-memory]) .box-flash{animation:box-flash 1.51s ease both}
+#parcel[open]:not(.returning):not([data-memory]) .parcel-letter{animation:read-note .71s .48s ease both}
+#parcel[open]:not(.returning):not([data-memory]) .box-trim{animation:trim .76s linear both}
+#parcel[open]:not(.returning):not([data-memory]) .pickup-slip{animation-delay:.66s}
 @keyframes make-room{0%,48%{transform:none}100%{transform:translate(35px,0)}}
 @keyframes trim{0%,64%{opacity:0}74%,100%{opacity:1}}
 @keyframes lift-ribbon{
@@ -137,10 +137,10 @@
   width:.64em;height:.88em;
   clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)
 }
-#parcel[open]:not(.returning) .parcel-sparks i{
+#parcel[open]:not(.returning):not([data-memory]) .parcel-sparks i{
   animation:spill 1.25s cubic-bezier(.16,.54,.29,1) var(--wait) both;
 }
-#parcel[open]:not(.returning) .parcel-sparks i::before{
+#parcel[open]:not(.returning):not([data-memory]) .parcel-sparks i::before{
   animation:float-up 1.25s var(--wait) both;
 }
 @keyframes spill{
@@ -239,4 +239,106 @@
 }
 @media(forced-colors:active){
   #parcel,.parcel-sheet,#unwrap,.pickup-slip{border:1px solid ButtonText}
+}
+
+/* After collection the box stays open, with the seal above its velvet rim. */
+#unwrap .receipt-symbol,#unwrap .open-receipt,.memory-medal{display:none}
+#unwrap[data-memory]{
+  padding:0 1.02em 0 .85em;gap:.72em;
+  color:#ffedc0;letter-spacing:.16em;
+  background:linear-gradient(172deg,#18493fef,#0a302df5 45%,#041f22fb);
+  box-shadow:inset 0 0 0 2px #041a1ad6,inset 0 0 0 3px #f9db8c31,0 3px 14px #00061c87
+}
+#unwrap[data-memory] img,#unwrap[data-memory] svg:last-child{display:none}
+#unwrap[data-memory] .open-receipt{
+  display:block;height:1.06em;width:.76em;color:#f7ce8c;
+  opacity:.87;animation:none;transition:transform .24s ease
+}
+#unwrap[data-memory]:hover .open-receipt{transform:translateX(2px)}
+#unwrap[data-memory="claimed"] .receipt-symbol{
+  display:block;width:1.51em;height:1.51em;animation:none;color:#ffdd97
+}
+#unwrap[data-memory="souvenir"]{padding-left:1.3em}
+#parcel[data-memory] .tiny-letter,
+#parcel[data-memory] .lid-lift,
+#parcel[data-memory] .box-flash,
+#parcel[data-memory] .parcel-sparks,
+#parcel[data-memory="claimed"] .medal-star,
+#parcel[data-memory="souvenir"] .medal-mark{display:none}
+#parcel[data-memory] .memory-medal{display:inline}
+#parcel[data-memory] .medal-face{
+  transform-origin:0 96px;
+  filter:drop-shadow(0 6px 9px #2d0d009e)
+}
+#parcel[data-memory] .parcel-sheet{
+  padding-block:1.7em 1.45em;
+  background:
+    radial-gradient(ellipse at 50% 23%,#25466040,#03182a24 48%,transparent 64%),
+    linear-gradient(#0014263b,#001b2d2c 28%,#051d2c 49%,#03131d 100%),
+    url("selene-wide.webp") center top/auto 51% no-repeat,#061321
+}
+#parcel[data-memory] .parcel-art{height:clamp(120px,23svh,13.6em);margin:.12em 0 .45em}
+#parcel[data-memory] .parcel-orbit{opacity:.75}
+#parcel[data-memory] .parcel-box{z-index:1;left:50%;transform:translateX(-52%);height:91%}
+#parcel-close:focus-visible{outline:1.5px solid #f4cf8d;outline-offset:-4px}
+#parcel[data-memory] .parcel-letter .parcel-sign{
+  font-size:2.68em;line-height:1.22;filter:drop-shadow(0 1px 4px #06132385)
+}
+#parcel[data-memory] #parcel-title{
+  margin:.38em 0 .64em;font-size:1.37em;line-height:1.45;letter-spacing:.15em;
+  text-indent:.15em;color:#ffebbd;text-shadow:0 1px 6px #020a19af
+}
+#parcel[data-memory] #parcel-message{
+  line-height:1.97;letter-spacing:.05em;color:#f3e6cf;font-size:.97em;
+  text-align:center;word-break:normal;text-wrap:balance
+}
+#parcel[data-memory] .parcel-date{margin:1.55em 0 0;font-size:.68em;opacity:.93;white-space:nowrap}
+#back-to-fir{
+  display:inline-flex;align-items:center;justify-content:center;gap:.63em;
+  border-radius:2em;border:1px solid #e3c07b9c;background:linear-gradient(176deg,#123d3c8f,#082128c2);
+  color:var(--paper);margin-top:1.72em;letter-spacing:.15em;
+  font:500 .91em/1.25 var(--serif);padding:0 1.55em 0 1.3em;min-height:max(44px,3.05em);
+  box-shadow:0 3px 16px #00081152,inset 0 0 0 2px #02131d8a,inset 0 0 0 3px #ffe5ae21;
+  transition:background-color .22s,border-color .22s
+}
+#back-to-fir svg{width:1.24em;height:1.24em;color:#f9d18a}
+#back-to-fir:is(:focus-visible,:hover){background-color:#295751;border-color:#f6d493}
+@media(prefers-reduced-motion:no-preference){
+  #parcel[open][data-memory]:not(.returning) .medal-face{animation:gild .9s cubic-bezier(.19,.79,.23,1) both}
+  #parcel[open][data-memory]:not(.returning) .medal-mark path{
+    stroke-dasharray:100;animation:draw-seal .58s .35s cubic-bezier(.4,0,.2,1) both
+  }
+  #parcel[open][data-memory]:not(.returning) .parcel-letter{animation:read-note .62s .1s ease-out both}
+}
+@keyframes gild{
+  from{transform:translateY(80px) rotate(-11deg) scale(.83);opacity:0}
+  63%{transform:translateY(-6px) rotate(2deg) scale(1.02);opacity:1}
+  to{transform:none;opacity:1}
+}
+@keyframes draw-seal{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media(max-width:375px){
+  #parcel[data-memory] .parcel-sheet{padding-inline:1.1em}
+  #parcel[data-memory] #parcel-message{font-size:clamp(12px,4vw,.95em);letter-spacing:.015em}
+}
+@media(max-height:675px) and (orientation:portrait){
+  #parcel[data-memory] .parcel-sheet{padding-block:1.2em}
+  #parcel[data-memory] .parcel-letter .parcel-sign{font-size:2.25em}
+  #parcel[data-memory] .parcel-art{height:min(22svh,123px)}
+  #parcel[data-memory] .parcel-date{margin-top:1.18em}
+  #back-to-fir{margin-top:1.25em}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #parcel[data-memory] .parcel-sheet{padding:1.45em 3em 1.45em 1.45em;background-size:auto,auto,cover}
+  #parcel[data-memory] .parcel-art{height:min(29vw,46svh);margin:0}
+  #parcel[data-memory] .parcel-box{height:100%;width:96%;transform:translateX(-48%)}
+  #parcel[data-memory] .parcel-letter .parcel-sign{font-size:2.12em}
+  #parcel[data-memory] #parcel-title{font-size:1.28em;margin:.25em 0 .4em}
+  #parcel[data-memory] #parcel-message{font-size:.94em;line-height:1.69;letter-spacing:.03em}
+  #parcel[data-memory] .parcel-date{margin-top:1.35em}
+  #back-to-fir{margin-top:1.28em}
+}
+@media(orientation:landscape) and (max-height:350px){
+  #parcel[data-memory] .parcel-sheet{padding-block:.9em}
+  #parcel[data-memory] .parcel-date{margin-top:.94em}
+  #back-to-fir{margin-top:.92em}
 }
